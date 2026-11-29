@@ -377,3 +377,17 @@ test("whole header selection paints all cells uniformly without a first-cell out
  host._headerSelection=null;host._rangeEnd="A1";p._applyRange.call(host);assert.equal(a.dataset.active,"true");assert.equal(c.dataset.selected,"false");assert.equal(host._scroll.dataset.headerSelection,undefined);assert.equal(host._scroll.dataset.focusCell,"true");
  assert.match(source,/data-header-selection\] td\[data-selected=true\]:not\(\[data-editing=true\]\):focus-visible\{outline:none\}/);
 });
+
+test("single-cell selection uses one frame outline and preserves range and header modes",()=>{
+ const p=CuSpreadsheet.prototype,cell=(key,id)=>({dataset:{columnKey:key,rowId:id},setAttribute(){}}),a=cell("A","1"),b=cell("B","1"),c=cell("A","2"),d=cell("B","2");
+ const host={_sheets:[{}],_sheetIndex:0,_rangeStart:"A1",_rangeEnd:"A1",_activeAddress:"A1",_scroll:{dataset:{},querySelectorAll:()=>[a,b,c,d]},_head:{querySelectorAll:()=>[]},_body:{querySelectorAll:()=>[]},_isInRange:p._isInRange,_refreshRangeFrame(){},_syncFillHandle(){}};
+ p._applyRange.call(host);assert.equal(host._scroll.dataset.singleSelection,"true");assert.equal(a.dataset.active,"true");
+ host._rangeEnd="A2";p._applyRange.call(host);assert.equal(host._scroll.dataset.singleSelection,"false");assert.equal(a.dataset.active,"true");assert.equal(c.dataset.selected,"true");
+ host._rangeEnd="A1";host._headerSelection={kind:"column"};p._applyRange.call(host);assert.equal(host._scroll.dataset.singleSelection,"false");assert.equal(a.dataset.active,"false");
+ host._headerSelection=null;host._sheets[0].merges=[{top:0,bottom:0,left:0,right:1}];b.dataset.mergeCovered="true";host._rootCell=()=>a;p._applyRange.call(host);assert.equal(host._scroll.dataset.singleSelection,"true");
+ const css=JSON.parse(/const spreadsheetCss = ("(?:\\.|[^"\\])*");/.exec(source)[1]);
+ assert.match(css,/data-single-selection=true\] \.sheet-range-frame\{border-width:2px\}/);
+ assert.match(css,/data-single-selection=true\]\[data-range-frame=true\] td\[data-active=true\]:not\(\[data-editing=true\]\)\{outline:none\}/);
+ assert.match(css,/data-single-selection=true\] td\[data-active=true\]:not\(\[data-editing=true\]\):not\(\[data-fill-preview=true\]\)::after\{border-width:0\}/);
+ assert.match(css,/data-single-selection=true\] \.sheet-range-frame \.sheet-fill-handle\{right:-9px;bottom:-9px\}/);
+});
