@@ -449,3 +449,18 @@ test("formula bar retains keyboard commit and cancel, readonly and IME protectio
  host.readonly=false;handle.call(host,key("Enter",{isComposing:true}));assert.equal(calls.length,4);
  host.getCell=()=>host._formulaInput.value;handle.call(host,key("Enter"));assert.deepEqual(calls.slice(4),[[1,0]]);
 });
+
+test("spreadsheet uses compact shared palettes for all three color controls",()=>{
+ const toolbar=JSON.parse(/ribbon\.innerHTML = ("(?:\\.|[^"\\])*");/.exec(source)[1]);
+ for(const key of ["color","fill","borderColor"])assert.match(toolbar,new RegExp('<cu-color-palette compact[^>]*data-style-color="'+key+'"'));
+ assert.match(source,/input\.recentColors/);assert.match(source,/popover\.hide\(\)/);
+});
+test("default colors remove only the targeted formatting and avoid redundant history",()=>{
+ const calls=[],host={readonly:false,_cellStyles:{A1:{color:"#ff0000",bold:true},B1:{fill:"#ffffff"}},_selectedPoints:()=>[{address:"A1"},{address:"B1"}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render")};
+ const apply=CuSpreadsheet.prototype._applySheetColor;
+ assert.equal(apply.call(host,"color",""),true);assert.deepEqual(host._cellStyles.A1,{bold:true});
+ assert.equal(apply.call(host,"color",""),false);assert.equal(apply.call(host,"fill","#123456"),true);
+ assert.equal(host._cellStyles.A1.fill,"#123456");assert.equal(host._cellStyles.B1.fill,"#123456");
+ assert.equal(apply.call(host,"fill","url(x)"),false);host.readonly=true;assert.equal(apply.call(host,"fill",""),false);
+ assert.deepEqual(calls,["history","render","history","render"]);
+});

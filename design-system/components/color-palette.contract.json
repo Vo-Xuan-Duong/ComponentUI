@@ -6,10 +6,13 @@
   "kind": "component",
   "attributes": {
     "value": "string",
-    "disabled": "boolean"
+    "disabled": "boolean",
+    "compact": "boolean",
+    "default-label": "string"
   },
   "properties": {
-    "colors": "(string | CuPaletteColor)[]"
+    "colors": "(string | CuPaletteColor)[]",
+    "recentColors": "string[]"
   },
   "events": [
     "cu-change",
@@ -17,7 +20,8 @@
   ],
   "composition": [
     "ColorPicker",
-    "Button"
+    "Button",
+    "IconButton"
   ],
   "accessibility": {
     "formAssociated": false

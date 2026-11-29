@@ -1215,7 +1215,9 @@ export declare function normalizeShortcutItems(items:unknown):Required<CuShortcu
 export declare class CuKeyboardShortcutEditor extends HTMLElement {items:CuShortcutItem[];disabled:boolean;edit(id:string):boolean;setShortcut(id:string,value:string):boolean;}
 export interface CuPaletteColor {value:string;label?:string;}
 export declare function normalizePaletteColors(colors:unknown):Required<CuPaletteColor>[];
-export declare class CuColorPalette extends HTMLElement {colors:(string|CuPaletteColor)[];value:string;disabled:boolean;}
+export declare function paletteThemeColors():string[];
+export declare function recentPaletteColors(colors:unknown,value:unknown):string[];
+export declare class CuColorPalette extends HTMLElement {colors:(string|CuPaletteColor)[];value:string;disabled:boolean;compact:boolean;recentColors:string[];resetCustom():void;}
 export declare const DEFAULT_FONT_FAMILIES:readonly string[];
 export declare function normalizeFontFamilies(fonts:unknown):string[];
 export declare class CuFontPicker extends HTMLElement {fonts:string[];value:string;disabled:boolean;}
