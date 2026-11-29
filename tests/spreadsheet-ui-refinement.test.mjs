@@ -391,3 +391,12 @@ test("single-cell selection uses one frame outline and preserves range and heade
  assert.match(css,/data-single-selection=true\] td\[data-active=true\]:not\(\[data-editing=true\]\):not\(\[data-fill-preview=true\]\)::after\{border-width:0\}/);
  assert.match(css,/data-single-selection=true\] \.sheet-range-frame \.sheet-fill-handle\{right:-9px;bottom:-9px\}/);
 });
+
+test("selected row and column headers share a subtle fill without accent edge lines",()=>{
+ const css=JSON.parse(/const spreadsheetCss = ("(?:\\.|[^"\\])*");/.exec(source)[1]);
+ assert.match(css,/\.sheet-scroll thead th\[data-range-header=true\],\.sheet-scroll tbody th\.row-index\[data-range-header=true\]\{background:var\(--cu-state-selected\);color:var\(--cu-accent,#0067c0\);box-shadow:none\}/);
+ assert.doesNotMatch(css,/th(?:\.row-index)?\[data-range-header=true\]\{box-shadow:inset/);
+ assert.match(css,/th\.row-index\[data-range-header=true\]\{background:Highlight;color:HighlightText\}/);
+ assert.match(css,/data-single-selection=true\] \.sheet-range-frame\{border-width:2px\}/);
+ assert.match(css,/\.sheet-scroll \.sheet-resizer\{cursor:col-resize\}/);
+});
