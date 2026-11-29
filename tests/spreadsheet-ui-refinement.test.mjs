@@ -366,3 +366,14 @@ test("header hit detection excludes column resize and filter controls",()=>{
  assert.match(source,/this\._extendHeaderSelection\(event\)/);
  assert.match(source,/this\._handleHeaderKey\(event\)/);
 });
+
+test("whole header selection paints all cells uniformly without a first-cell outline",()=>{
+ const p=CuSpreadsheet.prototype,cell=(key,id)=>({dataset:{columnKey:key,rowId:id},setAttribute(k,v){this[k]=v;}}),a=cell("A","1"),b=cell("B","1"),c=cell("A","2"),d=cell("B","2");
+ const host={_sheets:[{}],_sheetIndex:0,_rangeStart:"A1",_rangeEnd:"A2",_activeAddress:"A1",_headerSelection:{kind:"column",anchor:0,end:0},_focusCell:true,_scroll:{dataset:{},querySelectorAll:()=>[a,b,c,d]},_head:{querySelectorAll:()=>[]},_body:{querySelectorAll:()=>[]},_isInRange:p._isInRange,_refreshRangeFrame(){},_syncFillHandle(){}};
+ p._applyRange.call(host);
+ assert.equal(a.dataset.active,"false");assert.equal(c.dataset.active,"false");assert.equal(a.dataset.selected,"true");assert.equal(c.dataset.selected,"true");assert.equal(b.dataset.selected,"false");assert.equal(host._activeAddress,"A1");assert.equal(host._scroll.dataset.headerSelection,"column");assert.equal(host._scroll.dataset.focusCell,"false");
+ host._headerSelection={kind:"row",anchor:0,end:0};host._rangeEnd="B1";p._applyRange.call(host);assert.equal(a.dataset.active,"false");assert.equal(b.dataset.selected,"true");assert.equal(c.dataset.selected,"false");
+ host._headerSelection={kind:"all",anchor:0,end:0};host._rangeEnd="B2";p._applyRange.call(host);assert.ok([a,b,c,d].every(el=>el.dataset.selected==="true"&&el.dataset.active==="false"));
+ host._headerSelection=null;host._rangeEnd="A1";p._applyRange.call(host);assert.equal(a.dataset.active,"true");assert.equal(c.dataset.selected,"false");assert.equal(host._scroll.dataset.headerSelection,undefined);assert.equal(host._scroll.dataset.focusCell,"true");
+ assert.match(source,/data-header-selection\] td\[data-selected=true\]:not\(\[data-editing=true\]\):focus-visible\{outline:none\}/);
+});
