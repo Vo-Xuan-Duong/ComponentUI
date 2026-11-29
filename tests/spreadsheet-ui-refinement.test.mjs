@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -202,4 +202,21 @@ test("adding a worksheet avoids reused default names; selecting same sheet prese
  const host={readonly:false,_sheets:[{name:"Sheet 1"},{name:"Sheet 3"}],_sheetIndex:0,_activeAddress:"C3",_recordHistory(){},_switchSheet(index){this._sheetIndex=index;},dispatchEvent(){return true;}};
  assert.equal(CuSpreadsheet.prototype.addSheet.call(host),true);assert.equal(host._sheets[2].name,"Sheet 2");
  assert.equal(CuSpreadsheet.prototype._switchSheet.call(host,2),false);assert.equal(host._activeAddress,"C3");assert.equal(CuSpreadsheet.prototype._switchSheet.call(host,99),false);
+});
+
+test("selection uses a single continuous outline and centered fill handle",()=>{
+ assert.match(source,/\.sheet-range-frame\{position:absolute;box-sizing:border-box;border:1px solid/);
+ assert.match(source,/data-range-frame=true\] td\[data-selected=true\]/);
+ assert.match(source,/\.sheet-range-frame \.sheet-fill-handle\{right:-7px;bottom:-7px;width:14px;height:14px/);
+ assert.match(source,/\.sheet-range-frame \.sheet-fill-handle::before\{right:3px;bottom:3px;width:8px;height:8px/);
+ assert.match(source,/this\._rangeResizeObserver\.disconnect|this\._rangeResizeObserver\?\.disconnect/);
+});
+test("selection geometry remains aligned through zoom and scrolling",()=>{
+ const viewport={left:100,top:50};
+ const first={left:160,top:80},last={right:340,bottom:200};
+ assert.deepEqual(sheetRangeFrameRect(first,last,viewport,1,1,20,30),{left:80,top:60,width:180,height:120});
+ assert.deepEqual(sheetRangeFrameRect(first,last,viewport,1.5,1.5,20,30),{left:60,top:50,width:120,height:80});
+ assert.deepEqual(sheetRangeFrameRect(first,last,viewport,1,1,20,30,1,2),{left:79,top:58,width:180,height:120});
+ assert.equal(sheetRangeFrameRect(first,last,viewport,0,1,0,0),null);
+ assert.equal(sheetRangeFrameRect(first,{right:100,bottom:100},viewport,1,1,0,0),null);
 });
