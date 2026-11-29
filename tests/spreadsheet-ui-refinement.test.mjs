@@ -310,3 +310,17 @@ test("merged cells render real spans and hide covered coordinates",()=>{
  for(const el of [b,c,d]){assert.equal(el.hidden,true);assert.equal(el.tabIndex,-1);assert.equal(el.dataset.editable,"false");}
  assert.match(source,/data-action=\\"merge-menu\\"/);assert.match(source,/merges:normalizeSheetMerges/);
 });
+
+test("merge metadata survives snapshots and legacy workbook imports",()=>{
+ const p=CuSpreadsheet.prototype,bounds={top:0,bottom:1,left:0,right:1};
+ const host={_sheets:[{name:"Sheet 1",cells:[["Title",""],["",""]],merges:[bounds]}],_sheetIndex:0,_formats:{},_cellStyles:{},_columnWidths:{},_recordHistory(){},_syncGrid(){},_filtersEnabled:true,_columnFilters:new Map([["A",{}]])};
+ const snapshot=p._snapshot.call(host);assert.deepEqual(snapshot.sheets[0].merges,[bounds]);assert.ok(snapshot.sheets[0].merges[0]!==bounds);
+ p._loadWorkbook.call(host,{format:"cu-workbook",version:1,active:0,sheets:snapshot.sheets,view:{freezeTop:true}});assert.deepEqual(host._sheets[0].merges,[bounds]);assert.equal(host._filtersEnabled,false);assert.equal(host._freezeTop,false);assert.equal(host._columnFilters.size,0);
+ p._loadWorkbook.call(host,{format:"cu-workbook",version:1,sheets:[{name:"Legacy",cells:[["A"]]}]});assert.deepEqual(host._sheets[0].merges,[]);
+});
+test("merged anchors preserve lowercase address compatibility",()=>{
+ const host={_sheets:[{merges:[{top:0,bottom:0,left:0,right:1}]}],_sheetIndex:0};
+ const cell=address=>({dataset:{columnKey:address[0],rowId:address.slice(1)}});
+ const a=cell("A1"),c=cell("C1");host._scroll={querySelectorAll:()=>[a,c]};
+ assert.equal(CuSpreadsheet.prototype._rootCell.call(host,"b1"),a);assert.equal(CuSpreadsheet.prototype._rootCell.call(host,"c1"),c);
+});
