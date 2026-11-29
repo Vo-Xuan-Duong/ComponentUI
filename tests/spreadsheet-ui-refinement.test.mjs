@@ -165,11 +165,14 @@ test("worksheet context menu is independent of inherited DataGrid menus",()=>{
  assert.match(source,/if\(!this\._isInRange\(address\)\)/);
  const host={readonly:false,_cells:[["a","b"],["c","d"]],_columnFilters:new Map(),_filtersEnabled:true};
  const items=CuSpreadsheet.prototype._spreadsheetMenuItems;
- for(const [kind,expected] of [["cell",["edit-cell","cut","copy","paste","clear-cells","insert-row-below","insert-column-right"]],["row",["insert-row","delete-row","clear-cells"]],["column",["autofit-column","sort-asc","filter-column","delete-column"]]]){
-   const actions=items.call(host,kind,{row:0,column:0});for(const value of expected)assert.ok(actions.some(item=>item.value===value&&!item.disabled),value);
+ for(const [kind,expected] of [["cell",["cut","copy","paste","clear-cells"]],["row",["copy","insert-row","insert-row-below","delete-row"]],["column",["copy","insert-column","insert-column-right","delete-column","autofit-column"]]]){
+   const actions=items.call(host,kind,{row:0,column:0});
+   assert.deepEqual(actions.filter(item=>!item.separator).map(item=>item.value),expected);
+   assert.ok(actions.filter(item=>!item.separator).every(item=>!item.disabled));
    assert.ok(actions.some(item=>item.separator));
  }
- host.readonly=true;const actions=items.call(host,"cell",{row:0,column:0});assert.equal(actions.find(i=>i.value==="copy").disabled,false);assert.equal(actions.find(i=>i.value==="cut").disabled,true);
+ host.readonly=true;for(const kind of ["cell","row","column"]){const actions=items.call(host,kind,{row:0,column:0});assert.deepEqual(actions.map(i=>i.value),["copy"]);assert.equal(actions[0].disabled,false);}
+ host.readonly=false;host._cells=[["a"]];assert.equal(items.call(host,"row",{row:0,column:0}).find(i=>i.value==="delete-row").disabled,true);assert.equal(items.call(host,"column",{row:0,column:0}).find(i=>i.value==="delete-column").disabled,true);
 });
 test("structural insert below and right remap existing formats and preserve formulas",()=>{
  const host={readonly:false,_activeAddress:"A1",_cells:[["1","=A1"],["2","=A2"]],_formats:{A2:"currency"},_cellStyles:{B2:{bold:true}},_columnWidths:{B:120},_sheets:[{}],_sheetIndex:0,_recordHistory:()=>{},_syncGrid:()=>{},_shiftFormulaReferences:CuSpreadsheet.prototype._shiftFormulaReferences};

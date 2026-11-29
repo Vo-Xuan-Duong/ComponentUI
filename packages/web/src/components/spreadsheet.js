@@ -181,16 +181,15 @@ export class CuSpreadsheet extends CuDataGrid {
   // Prevent DataGrid's generic "Edit cell" row menu from competing with worksheet menus.
   _actionsFor(){return [];}
   _spreadsheetMenuItems(kind,point){
-    const ro=this.readonly,rows=this._cells.length,cols=this._cells.reduce((n,row)=>Math.max(n,row.length),1),items=[];
+    const ro=this.readonly,rows=this._cells.length,cols=this._cells.reduce((n,row)=>Math.max(n,row.length),1);
     const item=(value,label,icon,disabled=false,shortcut="",danger=false)=>({value,label,icon,disabled,shortcut,danger});
     const sep=()=>({separator:true});
-    const clipboard=[item("cut","Cut","scissors",ro,"Ctrl+X"),item("copy","Copy","copy",false,"Ctrl+C"),item("paste","Paste","clipboard-paste",ro,"Ctrl+V")];
-    const rowItems=[item("insert-row","Insert row above","plus",ro),item("insert-row-below","Insert row below","plus",ro),item("delete-row","Delete row","trash",ro||rows<=1||point.row>=rows,"",true)];
-    const colItems=[item("insert-column","Insert column left","plus",ro||cols>=26),item("insert-column-right","Insert column right","plus",ro||cols>=26||point.column>=25),item("delete-column","Delete column","trash",ro||cols<=1||point.column>=cols,"",true)];
-    if(kind==="cell")items.push(item("edit-cell","Edit cell","pencil",ro,"F2"),sep(),...clipboard,sep(),item("clear-cells","Clear contents","x",ro,"Del"),item("clear-format","Clear formatting","remove-formatting",ro),item("apply-format","Apply copied formatting","paint-roller",ro||!this._formatPainter),sep(),...rowItems,...colItems);
-    if(kind==="row")items.push(...clipboard,sep(),...rowItems,sep(),item("clear-cells","Clear row contents","x",ro),item("clear-format","Clear row formatting","remove-formatting",ro),item("freeze-top-row",this._freezeTop?"Unfreeze top row":"Freeze top row","grid-2x2"));
-    if(kind==="column")items.push(...clipboard,sep(),...colItems,sep(),item("autofit-column","AutoFit column","sliders-horizontal",ro),item("sort-asc","Sort ascending","align-left",ro),item("sort-desc","Sort descending","align-right",ro),item("filter-column","Filter column…","filter",!this._filtersEnabled),item("clear-column-filter","Clear column filter","x",!this._columnFilters?.has(columnName(point.column))),sep(),item("clear-cells","Clear column contents","x",ro),item("clear-format","Clear column formatting","remove-formatting",ro));
-    return items;
+    const copy=item("copy","Copy","copy",false,"Ctrl+C");
+    if(ro)return [copy];
+    if(kind==="cell")return [item("cut","Cut","scissors",false,"Ctrl+X"),copy,item("paste","Paste","clipboard-paste",false,"Ctrl+V"),sep(),item("clear-cells","Clear contents","x",false,"Del")];
+    if(kind==="row")return [copy,sep(),item("insert-row","Insert row above","plus"),item("insert-row-below","Insert row below","plus"),item("delete-row","Delete row","trash",rows<=1||point.row>=rows,"",true)];
+    if(kind==="column")return [copy,sep(),item("insert-column","Insert column left","plus",cols>=26),item("insert-column-right","Insert column right","plus",cols>=26||point.column>=25),item("delete-column","Delete column","trash",cols<=1||point.column>=cols,"",true),sep(),item("autofit-column","AutoFit column","sliders-horizontal")];
+    return [];
   }
   _openSpreadsheetMenu(event,keyboard=false){
     const target=event.target,cell=target.closest?.("td[data-row-id][data-column-key]"),rowHeader=target.closest?.("th.row-index"),colHeader=target.closest?.("thead th[data-column-key]");
