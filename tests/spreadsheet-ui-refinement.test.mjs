@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout,sheetRangesOverlap,expandMergedSheetRange,sheetMergeProblem,normalizeSheetMerges} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -279,4 +279,34 @@ test("new toolbar actions and formats have real handlers",()=>{
  for(const action of ["focus-cell","export-png"])assert.ok(source.includes('data-action=\\"'+action+'\\"'));
  for(const format of ["date","time","datetime"])assert.ok(source.includes('value=\\"'+format+'\\"'));
  assert.match(source,/if\(action==="export-png"\)return this\._exportSelectionPng\(\)/);
+});
+
+test("merged range expansion includes every intersecting span",()=>{
+ const merges=[{top:1,bottom:2,left:1,right:2},{top:2,bottom:3,left:3,right:4}];
+ assert.deepEqual(expandMergedSheetRange({top:0,bottom:2,left:2,right:3},merges),{top:0,bottom:3,left:1,right:4});
+ assert.equal(sheetRangesOverlap(merges[0],merges[1]),false);
+});
+test("merge validation refuses data loss, overlaps and page crossings",()=>{
+ const bounds=sheetRangeBounds("A1","B2");
+ assert.equal(sheetMergeProblem(bounds,[],[["title",""],["",""]]),"");
+ assert.match(sheetMergeProblem(bounds,[],[["title","other"]]),/data would be lost/);
+ assert.match(sheetMergeProblem(bounds,[bounds],[["title",""]]),/Unmerge/);
+ assert.match(sheetMergeProblem(sheetRangeBounds("A100","A101"),[],[]),/one page/);
+ assert.match(sheetMergeProblem(sheetRangeBounds("A1","A1"),[],[]),/two or more/);
+ assert.deepEqual(normalizeSheetMerges([bounds,bounds,{top:0,bottom:1,left:0,right:30}],[["title",""],["",""]]),[bounds]);
+});
+test("merge and center and unmerge preserve content and worksheet metadata",()=>{
+ const calls=[],host={readonly:false,_cells:[["Title",""],["",""]],_sheets:[{},{}],_sheetIndex:0,_rangeStart:"A1",_rangeEnd:"B2",_rows:[{},{}],_columns:[{},{},{}],_cellStyles:{},_pageSize:()=>100,_mergeNotice:message=>{calls.push(message);return false;},_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_rootCell:()=>null};
+ const p=CuSpreadsheet.prototype;assert.equal(p._mergeSelection.call(host,true),true);
+ assert.deepEqual(host._sheets[0].merges,[{top:0,bottom:1,left:0,right:1}]);assert.equal(host._sheets[1].merges,undefined);
+ assert.deepEqual(host._cellStyles.A1,{align:"center",verticalAlign:"middle"});assert.deepEqual(host._cells,[["Title",""],["",""]]);
+ assert.equal(p._unmergeSelection.call(host),true);assert.deepEqual(host._sheets[0].merges,[]);assert.deepEqual(host._cells,[["Title",""],["",""]]);assert.deepEqual(calls,["history","render","history","render"]);
+ host._cells[1][1]="Do not lose";assert.equal(p._mergeSelection.call(host,false),false);assert.equal(host._cells[1][1],"Do not lose");
+});
+test("merged cells render real spans and hide covered coordinates",()=>{
+ const cell=(key,id)=>({dataset:{columnKey:key,rowId:id},setAttribute(){}}),a=cell("A","1"),b=cell("B","1"),c=cell("A","2"),d=cell("B","2");
+ const host={_sheets:[{merges:[{top:0,bottom:1,left:0,right:1}]}],_sheetIndex:0,_body:{querySelectorAll:()=>[a,b,c,d]}};
+ CuSpreadsheet.prototype._renderMergedCells.call(host);assert.equal(a.rowSpan,2);assert.equal(a.colSpan,2);
+ for(const el of [b,c,d]){assert.equal(el.hidden,true);assert.equal(el.tabIndex,-1);assert.equal(el.dataset.editable,"false");}
+ assert.match(source,/data-action=\\"merge-menu\\"/);assert.match(source,/merges:normalizeSheetMerges/);
 });
