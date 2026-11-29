@@ -363,7 +363,7 @@ test("header hit detection excludes column resize and filter controls",()=>{
  const p=CuSpreadsheet.prototype;
  assert.equal(p._headerTarget.call({}, {closest:()=>({})}),null);
  assert.match(source,/this\._startHeaderSelection\(event\)/);
- assert.match(source,/this\._extendHeaderSelection\(event\)/);
+ assert.match(source,/this\._extendHeaderSelection\(event,target,final\)/);
  assert.match(source,/this\._handleHeaderKey\(event\)/);
 });
 
@@ -521,4 +521,34 @@ test("sheet key routing captures cell keys while leaving live editors untouched"
  calls.length=0;cell.dataset.editing="true";p._handleSheetKey.call(host,e);assert.deepEqual(calls,[]);
  cell.dataset.editing="false";p._handleSheetKey.call(host,{...e,key:"Process"});assert.deepEqual(calls,[["2","B"]]);
  assert.match(source,/this\._scroll\.addEventListener\("keydown",event=>\{this\._clearIntersectionCursor\(\);if\(this\._handleHeaderKey\(event\)\)event\.stopPropagation\(\);else this\._handleSheetKey\(event\);\},true\)/);
+});
+
+test("range drag uses pointer coordinates and keeps its original anchor in both directions",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],cell=address=>({dataset:{columnKey:address[0],rowId:address.slice(1)},closest:()=>cell(address)});
+ const host={_selectionPointer:7,_selectionAnchor:"E3",_selectionEnd:"E3",_rangeStart:"E3",_rangeEnd:"E3",_activeAddress:"E3",_scroll:{dataset:{selecting:"true"}},_selectionHit:event=>event.hit,_applyRange(){calls.push([this._rangeStart,this._rangeEnd]);},_resetRangeDrag:p._resetRangeDrag,_moveRangeSelection:p._moveRangeSelection,_focusSelectionCell:()=>calls.push("focus")};
+ const e=(address,extra={})=>({pointerId:7,buttons:1,hit:address?cell(address):null,...extra});
+ assert.equal(p._moveRangeSelection.call(host,e("G6")),true);
+ assert.equal(p._moveRangeSelection.call(host,e("G6")),false);
+ assert.equal(p._moveRangeSelection.call(host,e(null)),false);assert.equal(host._selectionPointer,7);
+ assert.equal(p._moveRangeSelection.call(host,e("B2")),true);assert.equal(host._activeAddress,"E3");
+ assert.equal(p._moveRangeSelection.call(host,e("A1",{pointerId:9})),false);
+ assert.equal(p._finishRangeSelection.call(host,e("B1",{buttons:0}),true),true);
+ assert.deepEqual(calls,[["E3","G6"],["E3","B2"],["E3","B1"],"focus"]);
+ assert.equal(host._selectionPointer,null);assert.equal(host._scroll.dataset.selecting,undefined);
+ assert.equal(host._rangeEnd,"B1");
+});
+test("pointer cancel and missing buttons end a drag without changing selection",()=>{
+ const p=CuSpreadsheet.prototype,host={_selectionPointer:2,_rangeStart:"A1",_rangeEnd:"C3",_scroll:{dataset:{selecting:"true"}},_resetRangeDrag:p._resetRangeDrag,_moveRangeSelection:()=>{throw Error("must not extend on cancel")},_focusSelectionCell:()=>{throw Error("must not focus on cancel")}};
+ assert.equal(p._finishRangeSelection.call(host,{pointerId:9},false),false);
+ assert.equal(p._finishRangeSelection.call(host,{pointerId:2},false),true);assert.equal(host._selectionPointer,null);assert.equal(host._rangeEnd,"C3");
+ host._selectionPointer=2;assert.equal(p._moveRangeSelection.call(host,{pointerId:2,buttons:0}),false);assert.equal(host._selectionPointer,null);
+});
+test("selection hit testing resolves the real shadow cell, not a retargeted host",()=>{
+ const p=CuSpreadsheet.prototype,hit={closest:()=>hit},host={_scroll:{getBoundingClientRect:()=>({left:10,right:100,top:20,bottom:200}),contains:el=>el===hit},shadowRoot:{elementFromPoint:()=>hit}};
+ assert.equal(p._selectionHit.call(host,{clientX:25,clientY:35,target:{}}),hit);
+ assert.equal(p._selectionHit.call(host,{clientX:101,clientY:35,target:{}}),null);
+ host.shadowRoot={};assert.equal(p._selectionHit.call(host,{clientX:25,clientY:35,composedPath:()=>[{},hit]}),hit);
+ assert.match(source,/this\._selectionDocument\.addEventListener\("pointerup",this\._selectionUp,true\)/);
+ assert.match(source,/data-selecting=true\] \.sheet-fill-handle\{visibility:hidden;pointer-events:none!important\}/);
+ assert.doesNotMatch(source,/addEventListener\("pointerover",event=>\{if\(this\._headerDrag\)/);
 });
