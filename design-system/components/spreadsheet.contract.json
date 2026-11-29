@@ -22,8 +22,6 @@
     "cu-paste"
   ],
   "composition": [
-    "DataGrid",
-    "DataTable",
     "ContextMenu",
     "FormulaInput parser",
     "IconButton",

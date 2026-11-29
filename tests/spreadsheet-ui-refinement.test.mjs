@@ -159,7 +159,7 @@ test("column resize uses a transparent hit area and a subtle one-pixel guide",()
 });
 
 test("worksheet context menu is independent of inherited DataGrid menus",()=>{
- assert.match(source,/_actionsFor\(\)\{return \[\];\}/);
+ assert.doesNotMatch(source,/super\._actionsFor/);
  assert.match(source,/addEventListener\("contextmenu",event=>this\._openSpreadsheetMenu\(event\),true\)/);
  assert.match(source,/event\.stopImmediatePropagation\(\)/);
  assert.match(source,/if\(!this\._isInRange\(address\)\)/);
@@ -571,4 +571,12 @@ test("header clicks select rows and columns without collapsing a completed drag"
  assert.equal(p._handleSelectionClick.call(host,e("row",3)),true);
  assert.equal(p._handleSelectionClick.call(host,e("row",6,{shiftKey:true})),true);
  assert.deepEqual(calls,[["column",2,2],"focus",["row",3,3],"focus",["row",3,6],"focus"]);
+});
+
+test("spreadsheet owns worksheet lifecycle without DataGrid or DataTable",()=>{
+ assert.match(source,/export class CuSpreadsheet extends BrowserElement/);
+ assert.doesNotMatch(source,/from "\.\/data-(?:grid|table)\.js"/);
+ assert.doesNotMatch(source,/super\.(?:_render|editCell|_applyCellValue|_renderDataCell|connectedCallback|disconnectedCallback)/);
+ assert.match(source,/this\._renderWorksheet\(\)/);
+ assert.match(source,/this\._body\.replaceChildren\(fragment\)/);
 });
