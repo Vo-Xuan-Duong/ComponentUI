@@ -543,12 +543,32 @@ test("pointer cancel and missing buttons end a drag without changing selection",
  assert.equal(p._finishRangeSelection.call(host,{pointerId:2},false),true);assert.equal(host._selectionPointer,null);assert.equal(host._rangeEnd,"C3");
  host._selectionPointer=2;assert.equal(p._moveRangeSelection.call(host,{pointerId:2,buttons:0}),false);assert.equal(host._selectionPointer,null);
 });
-test("selection hit testing resolves the real shadow cell, not a retargeted host",()=>{
- const p=CuSpreadsheet.prototype,hit={closest:()=>hit},host={_scroll:{getBoundingClientRect:()=>({left:10,right:100,top:20,bottom:200}),contains:el=>el===hit},shadowRoot:{elementFromPoint:()=>hit}};
- assert.equal(p._selectionHit.call(host,{clientX:25,clientY:35,target:{}}),hit);
- assert.equal(p._selectionHit.call(host,{clientX:101,clientY:35,target:{}}),null);
- host.shadowRoot={};assert.equal(p._selectionHit.call(host,{clientX:25,clientY:35,composedPath:()=>[{},hit]}),hit);
+test("selection hit testing resolves actual cells and headers, even if hit is retargeted",()=>{
+ const p=CuSpreadsheet.prototype,rect={left:10,right:100,top:20,bottom:200};
+ const make=(kind,bounds)=>({closest:()=>null,matches:selector=>selector.includes(kind),getBoundingClientRect:()=>bounds});
+ const cell=make("td[",{left:20,right:60,top:40,bottom:60});cell.closest=()=>cell;
+ const header=make("thead th",{left:20,right:60,top:20,bottom:40});header.closest=()=>header;
+ const generic={closest:()=>null};
+ const scroll={getBoundingClientRect:()=>rect,contains:el=>[cell,header,generic].includes(el),querySelectorAll:selector=>selector.startsWith("thead")?[header]:[cell]};
+ const host={_scroll:scroll,shadowRoot:{elementFromPoint:()=>generic}};
+ assert.equal(p._selectionHit.call(host,{clientX:25,clientY:45,target:{},composedPath:()=>[cell,scroll]}),cell);
+ assert.equal(p._selectionHit.call(host,{clientX:25,clientY:45,target:generic}),cell);
+ assert.equal(p._selectionHit.call(host,{clientX:101,clientY:45,target:generic}),null);
+ host._headerDrag={kind:"column"};assert.equal(p._selectionHit.call(host,{clientX:25,clientY:30,target:generic}),header);
+ assert.equal(p._selectionHit.call(host,{clientX:25,clientY:45,target:generic}),null);
+ host._headerDrag=null;assert.equal(p._selectionHit.call(host,{clientX:25,clientY:30,target:generic}),null);
  assert.match(source,/this\._selectionDocument\.addEventListener\("pointerup",this\._selectionUp,true\)/);
+ assert.match(source,/this\._scroll\.addEventListener\("pointermove",this\._selectionMove\)/);
  assert.match(source,/data-selecting=true\] \.sheet-fill-handle\{visibility:hidden;pointer-events:none!important\}/);
- assert.doesNotMatch(source,/addEventListener\("pointerover",event=>\{if\(this\._headerDrag\)/);
+});
+
+test("header clicks select rows and columns without collapsing a completed drag",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],host={_headerTarget:target=>target,_selectHeaders(kind,anchor,end){this._headerSelection={kind,anchor,end};calls.push([kind,anchor,end]);return true;},_focusSelectionCell:()=>calls.push("focus")};
+ const e=(kind,index,extra={})=>({button:0,detail:1,target:{kind,index},...extra});
+ assert.equal(p._handleSelectionClick.call(host,e("column",2)),true);
+ host._headerSelection={kind:"column",anchor:2,end:5};
+ assert.equal(p._handleSelectionClick.call(host,e("column",5)),false);
+ assert.equal(p._handleSelectionClick.call(host,e("row",3)),true);
+ assert.equal(p._handleSelectionClick.call(host,e("row",6,{shiftKey:true})),true);
+ assert.deepEqual(calls,[["column",2,2],"focus",["row",3,3],"focus",["row",3,6],"focus"]);
 });

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Spreadsheet selection regression</title>
+<link rel="stylesheet" href="../../packages/theme/src/tokens.css">
+<style>body{margin:20px;font:14px system-ui}cu-spreadsheet{--cu-spreadsheet-height:440px;display:block;max-width:1100px}pre{white-space:pre-wrap}</style>
+<pre id="result">Running…</pre><div id="mount"></div>
+<script type="module">
+import "../../packages/web/src/components/spreadsheet.js";
+const result=document.querySelector("#result"),errors=[];
+window.addEventListener("error",e=>errors.push(e.message));
+const outer=document.querySelector("#mount").attachShadow({mode:"open"}),sheet=document.createElement("cu-spreadsheet");outer.append(sheet);sheet.cells=[["A","B","C"],["1","2","3"],["4","5","6"]];
+await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+const root=sheet.shadowRoot,cell=(k,r)=>root.querySelector('td[data-column-key="'+k+'"][data-row-id="'+r+'"]'),col=k=>root.querySelector('thead th[data-column-key="'+k+'"]'),row=n=>[...root.querySelectorAll("th.row-index")].find(el=>el.textContent===String(n));
+const check=(ok,label)=>{if(!ok)throw Error(label);result.textContent+="\nPASS "+label;};
+function pointer(el,type,buttons,shiftKey=false){const r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent(type,{bubbles:true,composed:true,cancelable:true,pointerId:1,pointerType:"mouse",isPrimary:true,button:0,buttons,shiftKey,clientX:(r.left+r.right)/2,clientY:(r.top+r.bottom)/2}));}
+function drag(a,b,shift=false){pointer(a,"pointerdown",1,shift);pointer(b,"pointermove",1,shift);pointer(b,"pointerup",0,shift);}
+function selected(a,b){return sheet._rangeStart===a&&sheet._rangeEnd===b;}
+result.textContent="";
+try{
+ drag(cell("B",2),cell("D",4));check(selected("B2","D4"),"forward range");check(cell("D",4).dataset.selected==="true","range paint");
+ drag(cell("D",4),cell("B",2));check(selected("D4","B2"),"reverse range");
+ drag(col("C"),col("C"));check(selected("C1","C60"),"column click");
+ drag(col("B"),col("D"));check(selected("B1","D60"),"column drag");
+ drag(row(2),row(2));check(selected("A2","P2"),"row click");
+ drag(row(4),row(6));check(selected("A4","P6"),"row drag");
+ drag(col("__row"),col("__row"));check(selected("A1","P60"),"select all");
+ drag(cell("B",2),cell("B",2));check(selected("B2","B2"),"return to cell");check(root.activeElement===cell("B",2),"cell keyboard focus");
+ check(!errors.length,"no uncaught browser errors: "+errors.join("; "));result.dataset.status="passed";
+}catch(e){result.textContent+="\nFAIL "+e.message+"\n"+errors.join("\n");result.dataset.status="failed";throw e;}
+</script></html>

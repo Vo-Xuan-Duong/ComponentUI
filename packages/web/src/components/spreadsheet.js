@@ -322,13 +322,20 @@ export class CuSpreadsheet extends CuDataGrid {
     this._scroll.addEventListener("keydown",event=>{if(event.key==="ContextMenu"||(event.shiftKey&&event.key==="F10"))this._openSpreadsheetMenu(event,true);},true);
     this._scroll.addEventListener("focusin", event => { const cell = event.target.closest("td[data-row-id][data-column-key]"); if (cell) this._activateCell(cell); });
     this._scroll.addEventListener("pointerdown",event=>{
-      if(event.button!==0||this._fillDrag||this._selectionPointer!=null||this._headerDrag)return;
+      if(event.button!==0||event.isPrimary===false||this._fillDrag)return;
+      // A fresh primary press must recover even after an interrupted gesture.
+      this._resetRangeDrag();
       if(this._startHeaderSelection(event)||this._startCellSelection(event))this._scroll.dataset.selecting="true";
-    });
+    },true);
     this._selectionMove=event=>this._moveRangeSelection(event);
     this._selectionUp=event=>this._finishRangeSelection(event,true);
     this._selectionCancel=event=>this._finishRangeSelection(event,false);
     this._selectionBlur=()=>this._resetRangeDrag();
+    // Local event handling remains authoritative even in nested shadow roots.
+    this._scroll.addEventListener("pointermove",this._selectionMove);
+    this._scroll.addEventListener("pointerup",this._selectionUp);
+    this._scroll.addEventListener("pointercancel",this._selectionCancel);
+    this._scroll.addEventListener("click",event=>this._handleSelectionClick(event));
     this._scroll.addEventListener("pointermove",event=>this._updateIntersectionCursor(event));
     for(const type of ["pointerleave","pointerdown","pointercancel","scroll"])this._scroll.addEventListener(type,()=>this._clearIntersectionCursor());
     this._scroll.addEventListener("scroll",()=>this._refreshRangeFrame());
@@ -379,8 +386,8 @@ export class CuSpreadsheet extends CuDataGrid {
     }
     for(const header of this._body.querySelectorAll("th.row-index")){header.setAttribute("aria-label","Select row "+header.textContent.trim());header.setAttribute("aria-keyshortcuts","Enter Space Shift+F10");}
   }
-  _headerTarget(target){
-    if(!target?.closest||target.closest(".sheet-resizer,.filter-trigger,button,.sheet-fill-handle"))return null;
+  _headerTarget(target,drag=false){
+    if(!target?.closest||(!drag&&target.closest(".sheet-resizer,.filter-trigger,button,.sheet-fill-handle")))return null;
     const row=target.closest("th.row-index");
     if(row){const index=Number(row.textContent.trim())-1;return Number.isInteger(index)&&index>=0?{kind:"row",index,element:row}:null;}
     const col=target.closest("thead th[data-column-key]");if(!col)return null;
@@ -402,16 +409,46 @@ export class CuSpreadsheet extends CuDataGrid {
     if(event.pointerType==="mouse"||!event.pointerType)event.preventDefault();
     this._headerSelection=null;this._selectionPointer=event.pointerId;
     const address=cell.dataset.columnKey+cell.dataset.rowId;
-    if(!event.shiftKey)this._rangeStart=this._activeAddress=address;
+    if(!event.shiftKey||!parseCellAddress(this._rangeStart))this._rangeStart=this._activeAddress=address;
     this._selectionAnchor=this._rangeStart;this._selectionEnd=address;this._rangeEnd=address;
     this._applyRange();this._syncFormulaBar();this._focusSelectionCell();return true;
   }
   _selectionHit(event){
     const viewport=this._scroll.getBoundingClientRect(),x=event.clientX,y=event.clientY;
-    if(!Number.isFinite(x)||!Number.isFinite(y)||x<viewport.left||x>=viewport.right||y<viewport.top||y>=viewport.bottom)return null;
-    const hit=this.shadowRoot.elementFromPoint?.(x,y);
-    if(hit&&this._scroll.contains(hit))return hit;
-    return (event.composedPath?.()||[event.target]).find(el=>el?.closest&&this._scroll.contains(el))||null;
+    const inside=rect=>rect&&x>=rect.left&&x<rect.right&&y>=rect.top&&y<rect.bottom;
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!inside(viewport))return null;
+    const selector="td[data-row-id][data-column-key],th.row-index,thead th[data-column-key]";
+    const kind=this._headerDrag?.kind;
+    const matchesKind=cell=>kind==="row"?cell.matches("th.row-index"):kind==="column"?cell.matches("thead th[data-column-key]:not([data-column-key=__row])"):kind==="all"?cell.matches("thead th[data-column-key=__row]"):cell.matches("td[data-row-id][data-column-key]");
+    const resolve=hit=>{const cell=hit?.closest?.(selector);return cell&&this._scroll.contains(cell)&&inside(cell.getBoundingClientRect())?cell:null;};
+    // A composed path gives the real cell even when document-level event.target
+    // is the custom-element host. Validate coordinates for captured pointers.
+    for(const hit of event.composedPath?.()||[event.target]){
+      const cell=resolve(hit);if(cell)return matchesKind(cell)?cell:null;
+      if(hit===this._scroll)break;
+    }
+    const hit=this.shadowRoot.elementFromPoint?.(x,y),cell=resolve(hit);
+    if(cell)return matchesKind(cell)?cell:null;
+    // Some engines return the scroll viewport or table rather than a cell.
+    // Prefer sticky headers over underlying scrolled data in this fallback.
+    for(const candidate of this._scroll.querySelectorAll("thead th[data-column-key],th.row-index")){
+      if(inside(candidate.getBoundingClientRect()))return matchesKind(candidate)?candidate:null;
+    }
+    if(kind)return null;
+    for(const candidate of this._scroll.querySelectorAll("td[data-row-id][data-column-key]:not([data-merge-covered=true])")){
+      if(inside(candidate.getBoundingClientRect()))return candidate;
+    }
+    return null;
+  }
+  _handleSelectionClick(event){
+    if(event.button!==0||event.defaultPrevented||this._fillDrag)return false;
+    const target=this._headerTarget(event.target);if(!target)return false;
+    const current=this._headerSelection;
+    // The click synthesized after a completed drag must not collapse its range.
+    if(event.detail!==0&&current?.kind===target.kind&&target.index>=Math.min(current.anchor,current.end)&&target.index<=Math.max(current.anchor,current.end))return false;
+    const anchor=event.shiftKey&&current?.kind===target.kind?current.anchor:target.index;
+    if(!this._selectHeaders(target.kind,anchor,target.index))return false;
+    this._focusSelectionCell();return true;
   }
   _moveRangeSelection(event,final=false){
     const id=this._headerDrag?.id??this._selectionPointer;
@@ -447,12 +484,13 @@ export class CuSpreadsheet extends CuDataGrid {
     const target=this._headerTarget(event.target);if(!target)return false;
     event.preventDefault();
     const previous=this._headerSelection,anchor=event.shiftKey&&previous?.kind===target.kind?previous.anchor:target.index;
-    if(!this._selectHeaders(target.kind,anchor,target.index))return false;
-    this._headerDrag={kind:target.kind,anchor,id:event.pointerId};return true;
+    this._headerDrag={kind:target.kind,anchor,id:event.pointerId};
+    if(!this._selectHeaders(target.kind,anchor,target.index)){this._headerDrag=null;return false;}
+    this._focusSelectionCell?.();return true;
   }
   _extendHeaderSelection(event,hit=event.target,final=false){
     const drag=this._headerDrag;if(!drag||drag.id!==event.pointerId||(!final&&!(event.buttons&1))||drag.kind==="all")return;
-    const target=this._headerTarget(hit);if(!target||target.kind!==drag.kind||target.index===this._headerSelection?.end)return;
+    const target=this._headerTarget(hit,true);if(!target||target.kind!==drag.kind||target.index===this._headerSelection?.end)return;
     this._selectHeaders(drag.kind,drag.anchor,target.index);
   }
   _handleHeaderKey(event){
@@ -648,7 +686,7 @@ export class CuSpreadsheet extends CuDataGrid {
     return Boolean(neighbor?.["border"+opposite]&&sheetBorderSpec(neighbor)===sheetBorderSpec(style));
   }
   _renderDataCell(row, column, id) { if(column.key==="__row"){const header=this.ownerDocument.createElement("th");header.className="row-index";header.scope="row";header.tabIndex=0;header.setAttribute("aria-haspopup","menu");header.setAttribute("aria-keyshortcuts","Shift+F10");header.textContent=String(id);header.setAttribute("aria-label",`Row ${id}`);return header;}const cell = super._renderDataCell(row, column, id); cell.tabIndex=0;cell.setAttribute("aria-haspopup","menu");cell.setAttribute("aria-keyshortcuts","F2 Enter Shift+F10");const address = `${column.key}${row.id}`; cell.dataset.active = String(!this._headerSelection&&address === this._activeAddress); cell.dataset.selected = String(this._isInRange(address)); cell.dataset.cellFormat = this._formats[address] || "general"; const value = this.getComputedCell(address); cell.dataset.cellError = String(typeof value === "string" && value.startsWith("#")); const style = this._cellStyles?.[address]; if (style?.bold) cell.style.fontWeight = "700"; if (style?.italic) cell.style.fontStyle = "italic"; if(style?.underline||style?.strike)cell.style.textDecoration=[style.underline?"underline":"",style.strike?"line-through":""].filter(Boolean).join(" ");if(["top","middle","bottom"].includes(style?.verticalAlign))cell.style.verticalAlign=style.verticalAlign; if(style?.fontFamily)cell.style.fontFamily=style.fontFamily;if(style?.fontSize)cell.style.fontSize=style.fontSize;if(style?.color)cell.style.color=style.color;if(style?.fill)cell.style.backgroundColor=style.fill;if(style?.align)cell.style.textAlign=style.align;if(style?.wrap)cell.dataset.wrap="true";for(const edge of ["Top","Bottom","Left","Right"])if(style?.["border"+edge]&&!this._sharedBorderAlreadyDrawn(address,edge,style))cell.style["border"+edge]=sheetBorderSpec(style);const href=safeSheetLink(style?.href);if(href){const anchor=this.ownerDocument.createElement("a");anchor.className="sheet-cell-link";anchor.href=href;anchor.target="_blank";anchor.rel="noopener noreferrer";anchor.textContent=cell.textContent||href;anchor.title="Ctrl+click to open: "+href;anchor.setAttribute("aria-label",anchor.textContent+" (link)");anchor.addEventListener("click",event=>{if(!(event.ctrlKey||event.metaKey||event.detail===0))event.preventDefault();});cell.replaceChildren(anchor);} this._renderCellRichText(cell,address);cell.addEventListener("focus", () => this._activateCell(cell)); return cell; }
-  _activateCell(cell) { const address = `${cell.dataset.columnKey}${cell.dataset.rowId}`; if (this._selectionPointer!=null||this._preserveSelectionFocus||address === this._activeAddress) return; this._headerSelection=null;this._activeAddress = address; this._rangeStart = address; this._rangeEnd = address; this._applyRange(); this._syncFormulaBar(); }
+  _activateCell(cell) { const address = `${cell.dataset.columnKey}${cell.dataset.rowId}`; if (this._selectionPointer!=null||this._headerDrag||this._preserveSelectionFocus||address === this._activeAddress) return; this._headerSelection=null;this._activeAddress = address; this._rangeStart = address; this._rangeEnd = address; this._applyRange(); this._syncFormulaBar(); }
   _syncFormulaBar(){if(!this._formulaInput)return;this._nameInput.value=this._activeAddress;this._formulaInput.value=this.getCell(this._activeAddress)??"";this._numberFormat.value=this._formats[this._activeAddress]||"general";const style=this._cellStyles?.[this._activeAddress]||{};for(const key of ["bold","italic","underline","strike","wrap"])this._ribbon.querySelector('[data-action="'+key+'"]').pressed=Boolean(style[key==="border-bottom"?"borderBottom":key]);for(const align of ["top","middle","bottom"])this._ribbon.querySelector('[data-action="valign-'+align+'"]').pressed=(style.verticalAlign||"middle")===align;for(const align of ["left","center","right"])this._ribbon.querySelector('[data-action="align-'+align+'"]').pressed=(style.align||"left")===align;this._ribbon.querySelector('[aria-label="Font family"]').value=style.fontFamily||"Arial";this._ribbon.querySelector('[aria-label="Font size"]').value=String(parseInt(style.fontSize,10)||12);for(const picker of this._ribbon.querySelectorAll("cu-color-palette[data-style-color]")){const key=picker.dataset.styleColor;picker.value=style[key]||"";picker.recentColors=this._recentSheetColors||[];this._ribbon.querySelector('[data-color-trigger="'+key+'"]').style.setProperty("--sheet-swatch",picker.value||(key==="fill"?"var(--cu-surface,#fff)":"var(--cu-text,#242424)"));}this._syncSheetChrome();}
   _syncSheetChrome(){if(!this._status)return;const viewActions=new Set(["copy","export","export-png","focus-cell","save-workbook","gridlines","freeze-top-row","toggle-filters","zoom-in","zoom-out"]);for(const control of this._ribbon.querySelectorAll("cu-button,cu-icon-button,cu-select,cu-color-picker,cu-color-palette")){const action=control.dataset.action;if(control===this._moreButton)continue;control.disabled=(this.readonly&&!viewActions.has(action))||(action==="undo"&&!this._history.length)||(action==="redo"&&!this._future.length)||(action==="delete-sheet"&&this._sheets.length<=1);}this._formulaInput.toggleAttribute("readonly",this.readonly);this._addSheetButton.disabled=this.readonly;this._pagePrev.disabled=this._prev.disabled;this._pageNext.disabled=this._next.disabled;this._sheetPage.textContent=this._current.textContent;this._zoomLabel.textContent=(this._zoom||100)+"%";this._ribbon.querySelector('[data-action="toggle-filters"]').pressed=Boolean(this._filtersEnabled);this._ribbon.querySelector('[data-action="gridlines"]').pressed=Boolean(this._gridlines);this._ribbon.querySelector('[data-action="focus-cell"]').pressed=Boolean(this._focusCell);this._ribbon.querySelector('[data-action="format-painter"]').pressed=Boolean(this._formatPainter);for(const trigger of this._ribbon.querySelectorAll("[data-color-trigger]"))trigger.disabled=this.readonly;if(this._moreButton)this._moreButton.disabled=false;this._ribbon.querySelector('[data-action="merge-menu"]').disabled=this.readonly;}
 
