@@ -177,7 +177,7 @@ Six more **experimental, reusable browser Custom Elements** have been added, bri
 
 | Tag | Main attributes | Behavior |
 | --- | --- | --- |
-| `cu-date-picker` | `name`, `label`, `value`, `min`, `max`, `required`, `disabled` | Native `input[type=date]`, form-associated, validation and `cu-input`/`cu-change` events |
+| `cu-date-picker` | `name`, `label`, `value`, `min`, `max`, `required`, `disabled` | Themeable calendar popup with ISO date entry, form validation and `cu-input`/`cu-change` events |
 | `cu-slider` | `name`, `label`, `value`, `min`, `max`, `step`, `disabled` | Native range input, output display, form-associated, `cu-input`/`cu-change` |
 | `cu-progress-bar` | `value`, `max`, `label`, `tone` | Native `progress` with determinate or indeterminate behavior |
 | `cu-badge` | `tone`, `size`, `dot` | Styled status label, inline content slot; no unsolicited live-region announcements |
@@ -195,7 +195,7 @@ Six more **experimental, reusable browser Custom Elements** have been added, bri
 </form>
 ```
 
-Both are form-associated via `ElementInternals`, with `value` accessors and form reset callbacks. DatePicker delegates locale, calendar appearance and keyboard interactions to the **browser's native date input**. It is not a custom calendar grid.
+Both are form-associated via `ElementInternals`, with `value` accessors and form reset callbacks. DatePicker uses the shared ComponentUI Calendar inside a themed popup. Enter dates as `YYYY-MM-DD`; open the calendar with the trigger or Alt+Down, move through days with the arrow keys, and press Escape to close it.
 
 ### Progress, Badge and Avatar
 

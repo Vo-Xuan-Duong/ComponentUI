@@ -49,6 +49,7 @@ test("new components have package exports, contracts, native accessibility and d
   const scroll=await read("../packages/web/src/components/scroll-area.js");
   const avatar=await read("../packages/web/src/components/avatar-group.js");
   assert.ok(scroll.includes('role="region" tabindex="0"'));
+  assert.ok(scroll.includes("min-width:0;min-height:0;overflow:hidden;contain:paint"));
   assert.ok(scroll.includes("ResizeObserver"));
   assert.ok(avatar.includes('aria-controls="avatar-overflow"'));
   assert.ok(avatar.includes('createElement("cu-avatar")'));

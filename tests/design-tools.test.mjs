@@ -10,7 +10,7 @@ test("theme configuration uses shared colors and bounded radii",()=>{
   assert.deepEqual(normalizeThemeConfig({accent:"#abc8",font:"Arial",radius:30}),{accent:"#aabbcc",font:"Arial",radius:24});
   assert.equal(normalizeThemeConfig({accent:"invalid",radius:-5}).accent,"#0067c0");
   assert.equal(normalizeThemeConfig({radius:-5}).radius,0);
-  assert.equal(themeTokenValues({font:"Georgia",radius:8})["--cu-radius-lg"],"10px");
+  assert.equal(themeTokenValues({font:"Georgia",radius:8})["--cu-radius-lg"],"8px");
 });
 test("designer only accepts allowlisted component descriptors",()=>{
   const items=normalizeDesignComponents([{id:"a",type:"button",variant:"bad"},{id:"a",type:"card"},{id:"b",type:"script"},{id:"c",type:"text-field",value:4}]);

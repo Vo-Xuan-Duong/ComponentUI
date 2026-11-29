@@ -4,7 +4,7 @@
   "tag": "cu-date-range-picker",
   "status": "preview",
   "kind": "form-input",
-  "description": "Inclusive date interval using two native date inputs.",
+  "description": "Inclusive date interval using two themed calendar popups.",
   "attributes": {
     "name": "string",
     "label": "string",
@@ -25,8 +25,8 @@
   ],
   "accessibility": {
     "formAssociated": true,
-    "nativeElement": "fieldset and two input[type=date]",
-    "keyboard": "Native browser behavior",
+    "nativeElement": "fieldset with two cu-date-picker controls",
+    "keyboard": "ISO date entry and themed calendar-grid navigation",
     "validation": "ElementInternals; complete interval and ordered bounds"
   }
 }

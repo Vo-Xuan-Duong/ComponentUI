@@ -9,7 +9,7 @@ export function normalizePaletteColors(colors){
     seen.add(value);return [{value,label:String(raw.label??value)}];
   });
 }
-const css=":host{display:block;min-width:0;font:13px var(--cu-font-body,system-ui);color:var(--cu-text,#242424);}.panel{display:grid;gap:12px;}.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;}.swatch::part(button){width:100%;justify-content:flex-start;white-space:normal;}.sample{width:22px;height:22px;flex:none;border:1px solid var(--cu-border-strong,#d1d1d1);border-radius:4px;}.actions{display:flex;gap:8px;flex-wrap:wrap;}.status{font-size:12px;color:var(--cu-text-muted,#616161);}";
+const css=":host{display:block;min-width:0;font:13px var(--cu-font-body,system-ui);color:var(--cu-text,#242424);}.panel{display:grid;gap:12px;}.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;}.swatch::part(button){width:100%;justify-content:flex-start;white-space:normal;}.sample{width:22px;height:22px;flex:none;border:1px solid var(--cu-border-strong,#d1d1d1);border-radius:var(--cu-radius-md,6px);}.actions{display:flex;gap:8px;flex-wrap:wrap;}.status{font-size:12px;color:var(--cu-text-muted,#616161);}";
 export class CuColorPalette extends BrowserElement{
   static get observedAttributes(){return ["disabled","value"];}
   constructor(){

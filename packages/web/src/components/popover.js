@@ -9,7 +9,7 @@ const css = [
   "min-width:240px;max-width:min(350px,calc(100vw - 30px));",
   "padding:16px;border:1px solid var(--cu-border-strong,#d1d1d1);",
   "border-radius:var(--cu-radius-lg,8px);background:var(--cu-surface-elevated,#fff);",
-  "color:var(--cu-text,#242424);box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0/.16));",
+  "color:var(--cu-text,#242424);box-shadow:none;",
   "font:400 13px/1.5 var(--cu-font-body,system-ui);}",
   ":host([open]){z-index:85;}",
   ".panel{overflow:auto;overscroll-behavior:contain;}",

@@ -46,11 +46,12 @@
   --cu-space-16: 64px;
   --cu-space-20: 80px;
   --cu-radius-none: 0px;
-  --cu-radius-xs: 2px;
-  --cu-radius-sm: 4px;
-  --cu-radius-md: 6px;
-  --cu-radius-lg: 8px;
-  --cu-radius-xl: 12px;
+  --cu-radius-base: 8px;
+  --cu-radius-xs: calc(var(--cu-radius-base) * 0.25);
+  --cu-radius-sm: calc(var(--cu-radius-base) * 0.5);
+  --cu-radius-md: calc(var(--cu-radius-base) * 0.75);
+  --cu-radius-lg: calc(var(--cu-radius-base) * 1);
+  --cu-radius-xl: calc(var(--cu-radius-base) * 1.5);
   --cu-radius-pill: 999px;
   --cu-control-sm: 28px;
   --cu-control-md: 32px;
@@ -69,8 +70,10 @@
   --cu-motion-fast: 100ms;
   --cu-motion-normal: 160ms;
   --cu-motion-slow: 240ms;
-  --cu-shadow-soft: 0 2px 8px rgb(0 0 0 / .065);
-  --cu-shadow-flyout: 0 12px 28px rgb(0 0 0 / .16);
+  --cu-shadow-soft: none;
+  --cu-shadow-flyout: none;
+  --cu-shadow-card: none;
+  --cu-shadow-sm: none;
   --cu-state-hover: color-mix(in srgb, var(--cu-accent) 9%, var(--cu-surface));
   --cu-state-pressed: color-mix(in srgb, var(--cu-accent) 16%, var(--cu-surface));
   --cu-state-selected: color-mix(in srgb, var(--cu-accent) 13%, var(--cu-surface));
@@ -93,7 +96,7 @@
   --cu-accent: #0067C0;
   --cu-accent-hover: #005A9E;
   --cu-accent-text: #FFFFFF;
-  --cu-focus: #0067C0;
+  --cu-focus: #616161;
   --cu-success: #107C41;
   --cu-success-surface: #DFF6DD;
   --cu-warning: #855900;
@@ -121,7 +124,7 @@
   --cu-accent: #60CDFF;
   --cu-accent-hover: #8BD9FF;
   --cu-accent-text: #202020;
-  --cu-focus: #60CDFF;
+  --cu-focus: #ADADAD;
   --cu-success: #6CCB86;
   --cu-success-surface: #333333;
   --cu-warning: #FCE100;
@@ -150,7 +153,7 @@
   --cu-accent: #60CDFF;
   --cu-accent-hover: #8BD9FF;
   --cu-accent-text: #202020;
-  --cu-focus: #60CDFF;
+  --cu-focus: #ADADAD;
   --cu-success: #6CCB86;
   --cu-success-surface: #333333;
   --cu-warning: #FCE100;

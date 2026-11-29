@@ -17,7 +17,7 @@ const css = [
   ".menu{box-sizing:border-box;position:absolute;top:calc(100% + 8px);left:0;z-index:60;",
   "min-width:190px;max-width:min(330px,calc(100vw - 28px));padding:6px;",
   "border:1px solid var(--cu-border-strong,#d1d1d1);border-radius:var(--cu-radius-lg,8px);",
-  "background:var(--cu-surface-elevated,#fff);box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0/.16));}",
+  "background:var(--cu-surface-elevated,#fff);box-shadow:none;}",
   ":host([open]){z-index:85;}",
   ".menu{overflow-y:auto;overscroll-behavior:contain;}",
   ".menu[hidden],slot:not([name]){display:none!important;}",

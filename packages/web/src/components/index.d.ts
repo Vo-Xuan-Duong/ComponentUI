@@ -1165,7 +1165,7 @@ export declare class CuPivotTable extends HTMLElement {rows:object[];fields:CuQu
 export declare function normalizeSheet(cells:unknown):string[][];
 export declare function parseCellAddress(address:string):{row:number;column:number}|null;
 export declare function calculateSheet(cells:unknown):(string|number)[][];
-export declare class CuSpreadsheet extends CuDataGrid {cells:(string|number)[][];readonly computedCells:(string|number)[][];getCell(address:string):string|null;getComputedCell(address:string):string|number|null;setCell(address:string,value:unknown):boolean;}
+export declare class CuSpreadsheet extends CuDataGrid {cells:(string|number)[][];readonly computedCells:(string|number)[][];getCell(address:string):string|null;getComputedCell(address:string):string|number|null;setCell(address:string,value:unknown):boolean;addSheet(name?:string):boolean;undo():boolean;redo():boolean;}
 
 export interface CuScheduleEvent {id:string;title:string;date:string;start:string;end:string;description?:string;}
 export declare function normalizeScheduleEvents(events:unknown):Required<CuScheduleEvent>[];

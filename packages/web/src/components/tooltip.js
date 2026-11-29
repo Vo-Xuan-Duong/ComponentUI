@@ -10,7 +10,7 @@ const css = [
   "width:max-content;min-width:0;max-width:min(250px,80vw);overflow-wrap:anywhere;box-sizing:border-box;",
   "padding:7px 10px;border-radius:var(--cu-radius-sm,4px);",
   "border:1px solid var(--cu-border-strong,#d1d1d1);background:var(--cu-surface-elevated,#fff);",
-  "color:var(--cu-text,#242424);box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0/.16));",
+  "color:var(--cu-text,#242424);box-shadow:none;",
   "font:400 12px/1.4 var(--cu-font-body,system-ui);transition:opacity var(--cu-motion-fast,100ms);}",
   ".tip[data-visible=true]{visibility:visible;opacity:1;}.tip[data-cu-top-layer=true]{transform:none;position:fixed;margin:0;inset:auto;}",
   ":host([placement=bottom]) .tip{bottom:auto;top:calc(100% + 9px);}",

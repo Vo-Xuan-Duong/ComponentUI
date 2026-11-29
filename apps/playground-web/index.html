@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3F3F3">
-  <title>ComponentUI · Fluent Calm Playground</title>
-  <meta name="description" content="Interactive reference gallery for ComponentUI Fluent Calm — Windows 11-inspired, framework-agnostic UI design tokens.">
+  <title>ComponentUI Playground</title>
+  <meta name="description" content="Interactive gallery of framework-neutral UI components, controls and design tokens.">
   <link rel="stylesheet" href="../../packages/theme/src/tokens.css">
   <link rel="stylesheet" href="../../packages/theme/src/components.css">
   <link rel="stylesheet" href="./styles.css">
@@ -25,11 +25,15 @@
       <div class="sidebar-heading">
       <a class="brand" href="#overview" aria-label="ComponentUI home">
         <span class="brand-logo" aria-hidden="true"><cu-icon name="sparkles" size="22"></cu-icon></span>
-        <span><strong>ComponentUI</strong><small>Fluent Calm · v0.12 preview</small></span>
+        <span><strong>ComponentUI</strong><small>Component library · v0.12 preview</small></span>
       </a>
       <button type="button" class="cu-btn sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar-sections" aria-expanded="false" hidden> <cu-icon name="menu" size="18"></cu-icon> Menu</button>
       </div>
       <nav class="sidebar-nav" id="sidebar-sections" aria-label="Sections">
+        <div class="sidebar-component-finder">
+          <cu-search-box id="sidebar-component-query" aria-label="Find a component" placeholder="Find a component…"></cu-search-box>
+          <div class="sidebar-component-results" id="sidebar-component-results" aria-label="Component search results" aria-live="polite" hidden></div>
+        </div>
         <div class="nav-group-label">Design system</div>
         <a class="side-link is-active" href="#overview" aria-current="location"><cu-icon name="folder-open" size="17" aria-hidden="true"></cu-icon><span>Overview</span></a>
         <a class="side-link" href="#controls"><cu-icon name="plus" size="17" aria-hidden="true"></cu-icon><span>Actions</span></a>
@@ -54,7 +58,7 @@
 
     <div class="main-content">
       <header class="toolbar">
-        <div class="toolbar-heading">Design system <small>/ Fluent Calm</small></div>
+        <div class="toolbar-heading">Design system <small>/ Component library</small></div>
         <div class="toolbar-options" aria-label="Preview preferences">
           <button type="button" class="cu-btn" data-size="sm" id="open-command" aria-keyshortcuts="Control+K Meta+K" disabled><cu-icon name="search" size="16"></cu-icon> Search <kbd>Ctrl K</kbd></button>
           <div class="toolbar-field"><span class="toolbar-label">Theme</span>
@@ -81,9 +85,9 @@
         <noscript><p class="playground-error">Enable JavaScript to use the interactive playground.</p></noscript>
         <section class="hero" id="overview" aria-labelledby="hero-title">
           <div class="hero-copy">
-          <span class="eyebrow">ComponentUI · Fluent Calm design system</span>
+          <span class="eyebrow">ComponentUI · interface system</span>
           <h1 id="hero-title">One design language.<br>Every framework.</h1>
-          <p>Beautiful by default, consistent in every state. Explore Fluent Calm components designed for React, Vue, Svelte and lightweight desktop webviews, with accessibility and customization built into the foundation.</p>
+          <p>Explore reusable interface components for React, Vue, Svelte and lightweight desktop webviews, with accessibility and customization built into the foundation.</p>
           <div class="hero-footer">
             <a class="cu-btn" data-variant="accent" href="#controls">Explore components <cu-icon name="arrow-up-right" size="16"></cu-icon></a>
             <a class="cu-btn" data-variant="outline" href="#catalog">Browse catalog</a>
@@ -341,7 +345,7 @@
                   <div class="cu-popover-panel" id="info-popover" data-cu-popover-panel hidden>
                     <strong>Quick info</strong>
                     <p>Closes on Escape or an outside click; non-modal by design.</p>
-                    <span class="cu-badge" data-tone="accent">Fluent Calm</span>
+                    <span class="cu-badge" data-tone="accent">ComponentUI</span>
                   </div>
                 </div>
               </div>
@@ -402,7 +406,7 @@
           <div class="cu-surface quality-lab" id="quality-lab" aria-labelledby="quality-lab-heading">
             <div class="quality-lab-head">
               <div>
-                <span class="quality-eyebrow">Interaction QA · Fluent Calm</span>
+                <span class="quality-eyebrow">Interaction QA · ComponentUI</span>
                 <h3 id="quality-lab-heading">Every state should feel intentional.</h3>
                 <p>Compare real Shadow DOM controls in the current theme and density. Tab through controls to inspect keyboard focus.</p>
               </div>
@@ -597,7 +601,7 @@
 
             <article class="cu-surface demo-card">
               <h3>Select &amp; RadioGroup</h3>
-              <p class="demo-subtitle">Fluent Calm listbox for Select with keyboard navigation, native RadioGroup semantics and FormData integration.</p>
+              <p class="demo-subtitle">Custom Select with keyboard navigation, native RadioGroup semantics and FormData integration.</p>
               <form class="cu-web-form" id="wc-choice-form">
                 <cu-select name="framework" label="Target framework" required hint="Arrow keys to navigate, Enter to choose, Escape to close">
                   <option value="">Select a framework…</option>
@@ -635,7 +639,7 @@
               </div>
               <span class="cu-helper" role="status" id="wc-popover-result">Popover closed</span>
             </article>
-            <article class="cu-surface demo-card full-span">
+            <article class="cu-surface demo-card">
               <h3>Tabs</h3>
               <p class="demo-subtitle">Fully keyboard-driven tablist and labelled panels; use Left/Right, Home/End and Enter-free automatic activation.</p>
               <cu-tabs active="0" aria-label="Workspace details" id="wc-tabs">
@@ -644,7 +648,7 @@
                 <cu-tab label="Access"><p>This section is for permission-related content.</p></cu-tab>
                 <cu-tab label="Unavailable" disabled><p>Disabled tab content.</p></cu-tab>
               </cu-tabs>
-              <p class="cu-helper" id="wc-tabs-result" role="status">Selected tab: Overview</p>
+              <p class="cu-helper cu-sr-only" id="wc-tabs-result" role="status">Selected tab: Overview</p>
             </article>
 
             <article class="cu-surface demo-card">
@@ -652,7 +656,7 @@
               <p class="demo-subtitle">Form-associated date, time, inclusive range and slider controls.</p>
               <form id="wc-utility-form" class="cu-web-form">
                 <cu-date-picker label="Project start date" name="startDate" required
-                  min="2020-01-01" max="2035-12-31" hint="Uses the browser's localized date picker"></cu-date-picker>
+                  min="2020-01-01" max="2035-12-31" hint="Choose a date or enter it as YYYY-MM-DD"></cu-date-picker>
                 <cu-time-picker label="Meeting time" name="meetingTime" value="09:00" min="08:00" max="18:00" step="900" required hint="15-minute intervals"></cu-time-picker>
                 <cu-date-range-picker label="Project period" name="period" value="2026-11-26/2026-12-04" min="2020-01-01" max="2035-12-31" required hint="End date must not precede start date."></cu-date-range-picker>
                 <cu-slider label="Volume" name="volume" min="0" max="100" step="5"
@@ -706,7 +710,7 @@
             <article class="cu-surface demo-card"><h3>FormulaInput</h3><p class="demo-subtitle">Safe numeric expressions with live results.</p><cu-formula-input label="Expression" value="=(12 + 8) * 2.5"></cu-formula-input></article>
             <article class="cu-surface demo-card full-span"><h3>QueryBuilder</h3><p class="demo-subtitle">Combine existing DataFilter controls using AND or OR.</p><cu-query-builder id="wc-query-builder"></cu-query-builder><p id="wc-query-result" class="cu-helper" role="status"></p><cu-code-block id="wc-query-code" language="JSON" copyable></cu-code-block></article>
             <article class="cu-surface demo-card full-span"><h3>PivotTable</h3><p class="demo-subtitle">Summarize records by row and column groups. Change the dimensions or aggregation to explore the data.</p><cu-pivot-table id="wc-pivot-table"></cu-pivot-table></article>
-            <article class="cu-surface demo-card full-span"><h3>Spreadsheet</h3><p class="demo-subtitle">Double-click a cell or press F2 to edit. Try =B2*C2, =D2+D3, or a circular reference. Right-click a cell for DataGrid actions.</p><cu-spreadsheet id="wc-spreadsheet" caption="Editable worksheet" page-size="10"></cu-spreadsheet><p id="wc-sheet-result" class="cu-helper" role="status"></p></article>
+            <article class="cu-surface demo-card full-span spreadsheet-demo" aria-label="Spreadsheet"><cu-spreadsheet id="wc-spreadsheet" caption="Spreadsheet" page-size="100"></cu-spreadsheet><p id="wc-sheet-result" class="cu-helper" role="status"></p></article>
             <article class="cu-surface demo-card full-span"><h3>Scheduler</h3><p class="demo-subtitle">Navigate dates and manage a daily agenda using shared calendar and time controls.</p><cu-scheduler id="wc-scheduler" date="2026-11-28"></cu-scheduler></article>
             <article class="cu-surface demo-card full-span"><h3>GanttChart</h3><p class="demo-subtitle">Explore task durations, dependencies and completion within the selected date range.</p><cu-gantt-chart id="wc-gantt-chart" caption="Project schedule" page-size="10"></cu-gantt-chart></article>
             <article class="cu-surface demo-card full-span"><h3>MenuBar</h3><p class="demo-subtitle">Application command menus using MenuButton.</p><cu-menu-bar id="wc-menu-bar"></cu-menu-bar><p id="wc-menu-bar-result" role="status" class="cu-helper">Choose a menu action.</p></article>
@@ -1179,7 +1183,7 @@
               <h3>Alert</h3>
               <p class="demo-subtitle">Semantic feedback with Lucide icons and no left-edge accent stripe.</p>
               <div class="cu-web-form">
-                <cu-alert tone="info" title="Information">You can customize each component with Fluent Calm tokens.</cu-alert>
+                <cu-alert tone="info" title="Information">You can customize each component with shared design tokens.</cu-alert>
                 <cu-alert tone="success" title="Saved successfully">Your workspace settings are up to date.</cu-alert>
                 <cu-alert tone="warning" title="Action required">Review these settings before publishing.</cu-alert>
                 <cu-alert id="wc-alert-dismissible" tone="danger" title="Connection failed" dismissible>
@@ -1242,7 +1246,7 @@
               <h3>Disclosure &amp; Accordion</h3>
               <p class="demo-subtitle">Native-button disclosure panels with a single-open accordion or independently expanded sections.</p>
               <cu-disclosure id="wc-disclosure" label="What is ComponentUI?" value="overview">
-                <p>A reusable Fluent Calm component library for web, desktop webviews and multiple frontend frameworks.</p>
+                <p>A reusable ComponentUI library for web, desktop webviews and multiple frontend frameworks.</p>
               </cu-disclosure>
               <cu-accordion id="wc-accordion" label="Project setup">
                 <cu-accordion-item value="installation" label="Install packages" open>
@@ -1616,7 +1620,7 @@ vue({ template: { compilerOptions: {
         </section>
 
         <footer class="site-footer">
-          <strong>ComponentUI · Fluent Calm</strong> — independent Windows 11-inspired design language.
+          <strong>ComponentUI</strong> — a customizable, framework-neutral component library.
           This gallery shows reference styles implemented with native HTML/CSS; it is not a production Web Components package.
         </footer>
       </main>
@@ -1625,7 +1629,7 @@ vue({ template: { compilerOptions: {
 
   <dialog id="sample-dialog" class="cu-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
     <div class="cu-dialog-body">
-      <span class="eyebrow">Fluent Calm Dialog</span>
+      <span class="eyebrow">ComponentUI Dialog</span>
       <h2 id="dialog-title" style="margin:7px 0 10px;font-size:22px">Confirm action</h2>
       <p id="dialog-desc" class="cu-muted" style="font-size:14px;margin:0">This is a native HTML dialog styled with shared ComponentUI visual tokens. You can close it with Escape.</p>
     </div>
@@ -1641,7 +1645,7 @@ vue({ template: { compilerOptions: {
       <form method="dialog"><button type="submit" class="cu-btn cu-icon-btn" aria-label="Close drawer"><cu-icon name="x" size="18"></cu-icon></button></form>
     </div>
     <div class="cu-drawer-body">
-      <p id="drawer-description" class="cu-muted">Native modal side panel styled with Fluent Calm tokens.</p>
+      <p id="drawer-description" class="cu-muted">Native modal side panel styled with shared design tokens.</p>
       <label class="cu-field"><span class="cu-label">Workspace title</span><input class="cu-input" value="ComponentUI"></label>
       <label class="cu-switch"><input type="checkbox" checked> Enable compact header</label>
       <div class="cu-info">Escape closes the panel; focus returns to the open button.</div>

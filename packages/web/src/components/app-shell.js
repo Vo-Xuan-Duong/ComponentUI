@@ -46,7 +46,7 @@ const css=[
   ".navigation{position:absolute;z-index:3;top:var(--cu-appshell-header-height,52px);bottom:0;left:0;",
   "width:min(260px,calc(100% - 48px));max-width:100%;box-sizing:border-box;",
   "background:var(--cu-surface,#fff);border:0;border-inline-end:1px solid var(--cu-border,#e5e5e5);",
-  "box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0 / .16));",
+  "box-shadow:none;",
   "visibility:hidden;pointer-events:none;}",
   ":host([navigation-open]) .navigation{visibility:visible;pointer-events:auto;}",
   ".scrim{position:absolute;z-index:2;inset:var(--cu-appshell-header-height,52px) 0 0;",

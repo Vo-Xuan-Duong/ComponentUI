@@ -10,7 +10,7 @@ const css = [
   ".placeholder{width:100%;height:100%;box-sizing:border-box;border-radius:var(--cu-radius-md,6px);",
   "background:var(--cu-skeleton-base);overflow:hidden;position:relative;}",
   ":host([shape=circle]) .placeholder{border-radius:50%;}",
-  ":host([shape=pill]) .placeholder{border-radius:999px;}",
+  ":host([shape=pill]) .placeholder{border-radius:var(--cu-radius-pill,999px);}",
   ".placeholder::after{content:'';position:absolute;inset:0;",
   "background:linear-gradient(90deg,transparent 0%,",
   "color-mix(in srgb,var(--cu-skeleton-highlight) 70%,transparent) 50%,transparent 100%);",

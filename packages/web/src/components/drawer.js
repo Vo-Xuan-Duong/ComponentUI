@@ -7,7 +7,7 @@ const css=[
   "dialog{position:fixed;box-sizing:border-box;margin:0;padding:0;width:min(var(--cu-drawer-width,380px),100vw);",
   "height:100dvh;max-height:100dvh;max-width:100vw;inset-block:0;",
   "border:0;background:var(--cu-surface-elevated,#fff);color:var(--cu-text,#242424);",
-  "box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0/.2));}",
+  "box-shadow:none;}",
   ":host(:not([placement=left])) dialog{inset-inline:auto 0;border-left:1px solid var(--cu-border,#e5e5e5);}",
   ":host([placement=left]) dialog{inset-inline:0 auto;border-right:1px solid var(--cu-border,#e5e5e5);}",
   ":host([size=sm]){--cu-drawer-width:300px;}",

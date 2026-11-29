@@ -56,7 +56,7 @@ test("Playground shows custom Select with framework options and grouped Web cate
   const html = await read("../apps/playground-web/index.html");
   assert.match(html,/<cu-select name="framework"/);
   assert.match(html,/<optgroup label="Web">/);
-  assert.match(html,/Fluent Calm listbox/);
+  assert.match(html,/Custom Select with keyboard navigation/);
 });
 
 test("hover provides a visible Fluent Calm active row in Light and Dark themes", async () => {

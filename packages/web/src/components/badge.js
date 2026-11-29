@@ -10,7 +10,7 @@ const css = [
   ":host([tone=warning]){--badge-bg:var(--cu-warning-surface,#fff4ce);--badge-fg:var(--cu-warning,#9a6700);}",
   ":host([tone=danger]){--badge-bg:var(--cu-danger-surface,#fde7e9);--badge-fg:var(--cu-danger,#c42b1c);}",
   ".badge{display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;",
-  "border:1px solid var(--cu-border,#e5e5e5);border-radius:999px;padding:3px 10px;",
+  "border:1px solid var(--cu-border,#e5e5e5);border-radius:var(--cu-radius-pill,999px);padding:3px 10px;",
   "background:var(--badge-bg);color:var(--badge-fg);",
   "font:600 12px/1.4 var(--cu-font-body,system-ui);}",
   ":host([tone=accent]) .badge,:host([tone=success]) .badge,",

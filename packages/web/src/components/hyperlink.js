@@ -1,6 +1,6 @@
 import {BrowserElement,mount,define,notify,focusStyle} from "./_shared.js";
 import {safeBreadcrumbHref} from "./breadcrumb.js";
-const css=":host{display:inline;min-width:0;font:inherit;}a{color:var(--cu-accent,#0067c0);text-decoration:underline;text-underline-offset:2px;border-radius:3px;cursor:pointer;}a:hover{color:var(--cu-accent-hover,#005a9e);}a[aria-disabled=true]{color:var(--cu-text-muted,#616161);text-decoration:none;cursor:default;}"+focusStyle;
+const css=":host{display:inline;min-width:0;font:inherit;}a{color:var(--cu-accent,#0067c0);text-decoration:underline;text-underline-offset:2px;border-radius:var(--cu-radius-xs,2px);cursor:pointer;}a:hover{color:var(--cu-accent-hover,#005a9e);}a[aria-disabled=true]{color:var(--cu-text-muted,#616161);text-decoration:none;cursor:default;}"+focusStyle;
 export class CuHyperlink extends BrowserElement{
  static get observedAttributes(){return ["href","target","disabled","aria-label"];}
  constructor(){super();this._link=mount(this,css,'<a part="link"><slot></slot></a>').querySelector("a");this._link.addEventListener("click",e=>{if(this.disabled||!this._link.hasAttribute("href")){e.preventDefault();return;}notify(this,"cu-press",{type:"link",value:this.href});});}

@@ -31,8 +31,8 @@ import "@componentui/web/components/rating";
 - cu-input and cu-change emit detail.value (string) only when selection changes.
 - calendarDays and moveCalendarDate are exported for pure date arithmetic.
 
-Calendar is inline only in this milestone; DatePicker and DateRangePicker
-still use native date input popups. Calendar is single-date, not a range selector.
+Calendar is available inline and inside DatePicker and DateRangePicker's themed
+calendar popups. Calendar is single-date, not a range selector.
 
 ## Rating
 

@@ -1,6 +1,7 @@
 // Initialize shell controls independently of the full demo module graph.
 import "../../packages/web/src/components/icon.js";
 import "../../packages/web/src/components/select.js";
+import "../../packages/web/src/components/search-box.js";
 
 import {
   applyPreferences, readPreferences,
@@ -590,11 +591,69 @@ const catalogContainer = document.getElementById("catalog-results");
 const searchInput = document.getElementById("catalog-query");
 const categorySelect = document.getElementById("catalog-category");
 const prioritySelect = document.getElementById("catalog-priority");
+const sidebarSearch = document.getElementById("sidebar-component-query");
+const sidebarResults = document.getElementById("sidebar-component-results");
 let allComponents = [];
+
+function componentEntryId(component) {
+  const slug = `${component.category}-${component.name}`.toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `catalog-entry-${slug}`;
+}
+
+function renderSidebarComponentResults() {
+  const query = sidebarSearch.value.trim().toLowerCase();
+  if (!query) {
+    sidebarResults.replaceChildren();
+    sidebarResults.hidden = true;
+    return;
+  }
+
+  const matches = allComponents.filter(component =>
+    component.name.toLowerCase().includes(query) || component.category.toLowerCase().includes(query)
+  );
+  const fragment = document.createDocumentFragment();
+  matches.forEach(component => {
+    const link = document.createElement("a");
+    link.className = "sidebar-component-result";
+    link.href = `#${componentEntryId(component)}`;
+    const name = document.createElement("span");
+    name.textContent = component.name;
+    const category = document.createElement("small");
+    category.textContent = component.category;
+    link.append(name, category);
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      categorySelect.value = "";
+      prioritySelect.value = "";
+      searchInput.value = component.name;
+      renderCatalog();
+      location.hash = "catalog";
+      document.getElementById(componentEntryId(component))?.scrollIntoView({ block: "center", behavior: "smooth" });
+      sidebarSearch.value = "";
+      renderSidebarComponentResults();
+      if (window.matchMedia("(max-width: 800px)").matches) {
+        document.querySelector(".sidebar")?.setAttribute("data-mobile-expanded", "false");
+        document.getElementById("sidebar-toggle")?.setAttribute("aria-expanded", "false");
+      }
+    });
+    fragment.append(link);
+  });
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "sidebar-component-empty";
+    empty.textContent = "No components found.";
+    fragment.append(empty);
+  }
+  sidebarResults.replaceChildren(fragment);
+  sidebarResults.dataset.count = String(matches.length);
+  sidebarResults.hidden = false;
+}
 
 function createCatalogEntry(component) {
   const entry = document.createElement("div");
   entry.className = "catalog-entry";
+  entry.id = componentEntryId(component);
   const body = document.createElement("div");
   const name = document.createElement("strong");
   name.textContent = component.name;
@@ -630,6 +689,7 @@ function renderCatalog() {
   document.getElementById("catalog-status").textContent = `${matches.length} of ${allComponents.length} catalog entries`;
 }
 searchInput.addEventListener("cu-input", renderCatalog);
+sidebarSearch.addEventListener("cu-input", renderSidebarComponentResults);
 categorySelect.addEventListener("cu-change", renderCatalog);
 prioritySelect.addEventListener("cu-change", renderCatalog);
 
@@ -651,6 +711,7 @@ async function loadCatalog() {
     document.getElementById("metric-previews").textContent =
       String(allComponents.filter(item => item.status === "preview").length);
     searchInput.placeholder = `Search ${allComponents.length} catalog entries…`;
+    sidebarSearch.setAttribute("hint", `${allComponents.length} components across ${catalog.groups.length} groups`);
     renderCatalog();
   } catch {
     catalogContainer.replaceChildren();

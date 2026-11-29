@@ -8,7 +8,7 @@ const css = [
   "dialog{box-sizing:border-box;max-width:min(480px,calc(100vw - 32px));width:100%;",
   "border:1px solid var(--cu-border-strong,#d1d1d1);border-radius:var(--cu-radius-xl,12px);",
   "background:var(--cu-surface-elevated,#fff);color:var(--cu-text,#242424);",
-  "padding:0;box-shadow:var(--cu-shadow-flyout,0 12px 28px rgb(0 0 0/.16));}",
+  "padding:0;box-shadow:none;}",
   "dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;}",
   "dialog[open]{animation:cu-dialog-enter var(--cu-motion-normal,160ms) ease both;}",
   "@media(prefers-reduced-motion:reduce){dialog[open]{animation:none;}}",

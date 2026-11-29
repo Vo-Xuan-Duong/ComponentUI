@@ -39,7 +39,7 @@ test("new components expose individual package entry points", async () => {
   assert.equal(manifest.private,true);
 });
 
-test("new components use native controls, semantic tokens and safe text rendering", async () => {
+test("new components use form-associated controls, semantic tokens and safe text rendering", async () => {
   const date = await read("../packages/web/src/components/date-picker.js");
   const slider = await read("../packages/web/src/components/slider.js");
   const progress = await read("../packages/web/src/components/progress-bar.js");
@@ -51,7 +51,8 @@ test("new components use native controls, semantic tokens and safe text renderin
     assert.match(file,file===date?/syncFieldValidity/:/setFormValue/);
     assert.match(file,/formResetCallback/);
   }
-  assert.match(date,/type="date"/);
+  assert.match(date,/type="text" inputmode="numeric"/);
+  assert.match(date,/<cu-calendar/);
   assert.match(slider,/type="range"/);
   assert.match(progress,/<progress/);
   assert.match(badge,/var\(--cu-accent/);

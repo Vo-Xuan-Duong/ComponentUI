@@ -4,7 +4,7 @@
   "tag": "cu-date-picker",
   "status": "preview",
   "kind": "form-input",
-  "description": "Native date picker with ISO date value and browser-localized date selection.",
+  "description": "Themeable single-date picker with an accessible calendar popup and ISO date value.",
   "attributes": {
     "name": "string",
     "label": "string",
@@ -21,9 +21,9 @@
     "cu-change"
   ],
   "accessibility": {
-    "nativeElement": "input[type=date]",
+    "nativeElement": "input[type=text] and cu-calendar",
     "formAssociated": true,
-    "keyboard": "Native browser date-picker behavior",
-    "validation": "ElementInternals; native input validity"
+    "keyboard": "ISO date entry, Alt+Down to open, Escape to close, and calendar-grid arrow-key navigation",
+    "validation": "ElementInternals; ISO format, required, minimum and maximum date constraints"
   }
 }

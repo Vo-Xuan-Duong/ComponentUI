@@ -6,15 +6,15 @@ import "./button.js";
 import "./card.js";
 import "./color-palette.js";
 import "./font-picker.js";
-export const DEFAULT_THEME_CONFIG=Object.freeze({accent:"#0067c0",font:"system-ui",radius:6});
+export const DEFAULT_THEME_CONFIG=Object.freeze({accent:"#0067c0",font:"system-ui",radius:8});
 export function normalizeThemeConfig(v={}){
   const color=normalizePaletteColors([v?.accent])[0]?.value;
   const font=normalizeFontFamilies([v?.font])[0],radius=v?.radius;
-  return {accent:color?color.slice(0,7):DEFAULT_THEME_CONFIG.accent,font:font||DEFAULT_THEME_CONFIG.font,radius:typeof radius==="number"&&Number.isFinite(radius)?Math.max(0,Math.min(24,Math.round(radius))):6};
+  return {accent:color?color.slice(0,7):DEFAULT_THEME_CONFIG.accent,font:font||DEFAULT_THEME_CONFIG.font,radius:typeof radius==="number"&&Number.isFinite(radius)?Math.max(0,Math.min(24,Math.round(radius))):DEFAULT_THEME_CONFIG.radius};
 }
 export function themeTokenValues(v){
   const c=normalizeThemeConfig(v),font=["system-ui","sans-serif","serif","monospace"].includes(c.font)?c.font:JSON.stringify(c.font)+", sans-serif";
-  return {"--cu-accent":c.accent,"--cu-font-body":font,"--cu-radius-md":c.radius+"px","--cu-radius-lg":(c.radius+2)+"px"};
+  return {"--cu-accent":c.accent,"--cu-font-body":font,"--cu-radius-base":c.radius+"px","--cu-radius-xs":Math.round(c.radius*.25)+"px","--cu-radius-sm":Math.round(c.radius*.5)+"px","--cu-radius-md":Math.round(c.radius*.75)+"px","--cu-radius-lg":c.radius+"px","--cu-radius-xl":Math.round(c.radius*1.5)+"px"};
 }
 const css=":host{display:block;min-width:0;}.layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;align-items:start;}.controls{display:grid;gap:12px;}.preview{padding:16px;border:1px solid var(--cu-border,#e5e5e5);border-radius:var(--cu-radius-lg,8px);font:13px var(--cu-font-body,system-ui);color:var(--cu-text,#242424);}.sample{display:grid;gap:12px;}";
 export class CuThemeEditor extends BrowserElement{

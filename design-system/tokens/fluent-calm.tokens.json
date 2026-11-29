@@ -454,6 +454,12 @@
   },
   "radius": {
     "$type": "dimension",
+    "base": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
     "none": {
       "$value": {
         "value": 0,
@@ -657,7 +663,7 @@
         "$value": "{palette.neutral.0}"
       },
       "focus": {
-        "$value": "{palette.blue.60}"
+        "$value": "{palette.neutral.60}"
       },
       "success": {
         "$value": "{palette.green.50}"
@@ -732,7 +738,7 @@
         "$value": "{palette.neutral.90}"
       },
       "focus": {
-        "$value": "{palette.blue.20}"
+        "$value": "{palette.neutral.50}"
       },
       "success": {
         "$value": "{palette.green.dark}"

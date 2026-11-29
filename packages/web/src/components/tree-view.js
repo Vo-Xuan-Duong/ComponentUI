@@ -34,7 +34,7 @@ const css=[
   "background:var(--cu-state-selected);}",
   ".item[aria-selected=true]{font-weight:650;}",
   ".item[aria-disabled=true]{opacity:.42;cursor:not-allowed;}",
-  ".toggle{flex:none;width:20px;height:24px;border:0;border-radius:4px;background:transparent;",
+  ".toggle{flex:none;width:20px;height:24px;border:0;border-radius:var(--cu-radius-md,6px);background:transparent;",
   "display:inline-grid;place-items:center;cursor:pointer;color:var(--cu-text-muted,#616161);}",
   ".toggle:hover{background:var(--cu-state-hover);}",
   ".toggle:focus-visible{outline:2px solid var(--cu-focus,#0067c0);}",

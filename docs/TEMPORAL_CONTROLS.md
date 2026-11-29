@@ -1,7 +1,8 @@
 # Date and time controls (preview)
 
-TimePicker and DateRangePicker use Fluent Calm field styling and native browser
-date/time inputs, not custom calendar popups. No timezone conversion is performed.
+TimePicker uses the native browser time input. DateRangePicker composes two
+themed DatePicker controls so both dates use the shared ComponentUI calendar.
+No timezone conversion is performed.
 Import all custom elements or the individual module:
 
 ```js
@@ -33,7 +34,7 @@ import "@componentui/web/components/date-range-picker";
 Both emit cu-input and cu-change with detail.value. DateRangePicker also
 provides detail.start and detail.end. A partially entered range produces a
 string with one empty operand and is invalid; an entirely empty optional
-range is valid. Invalid calendar dates are rejected by the native inputs
+range is valid. Invalid calendar dates are rejected by the shared date fields
 and helper. Reversed ranges and out-of-bound dates are invalid. Disabled
 controls are omitted from FormData; readonly values are retained.
 

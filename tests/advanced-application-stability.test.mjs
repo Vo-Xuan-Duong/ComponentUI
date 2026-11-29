@@ -21,7 +21,8 @@ test("chart editor controlled config and item updates skip identical values",()=
 test("theme editor emits only meaningful normalized changes",()=>{
  const editor=Object.create(CuThemeEditor.prototype),events=[];editor._value=normalizeThemeConfig();editor._sync=()=>{};editor.hasAttribute=()=>false;editor.dispatchEvent=e=>{events.push(e.detail);return true;};
  editor._commit("radius",6);editor._commit("radius",8);editor._commit("radius",8.1);
- assert.equal(events.length,1);assert.equal(events[0].tokens["--cu-radius-md"],"8px");
+ assert.equal(events.length,2);assert.equal(events[0].tokens["--cu-radius-md"],"5px");
+ editor._commit("radius",6);
  assert.equal(editor._replaceTheme({}, "reset"),true);assert.equal(editor._replaceTheme({}, "reset"),false);
 });
 test("automation synchronization leaves unchanged readonly children alone",()=>{

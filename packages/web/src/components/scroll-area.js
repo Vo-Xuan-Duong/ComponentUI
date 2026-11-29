@@ -10,13 +10,13 @@ export function scrollAreaMetrics({scrollTop=0,scrollLeft=0,scrollHeight=0,scrol
     canScrollX:maxScrollLeft>1,canScrollY:maxScrollTop>1};
 }
 const css=[
-  ":host{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;color:var(--cu-text,#242424);font:13px var(--cu-font-body,system-ui);}",
+  ":host{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;overflow:hidden;contain:paint;color:var(--cu-text,#242424);font:13px var(--cu-font-body,system-ui);}",
   ":host([hidden]){display:none!important;}",
   ".viewport{box-sizing:border-box;min-width:0;min-height:0;max-block-size:var(--cu-scroll-max-height,240px);overflow:auto;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:var(--cu-scroll-thumb,var(--cu-border-strong,#aaa)) transparent;border-radius:inherit;}",
   ":host([axis=vertical]) .viewport,:host(:not([axis])) .viewport{overflow-x:hidden;}:host([axis=horizontal]) .viewport{overflow-y:hidden;max-block-size:none;}",
   ":host([scrollbar=thin]) .viewport{scrollbar-width:thin;}:host([scrollbar=hidden]) .viewport{scrollbar-width:none;}",
   ":host([scrollbar=hidden]) .viewport::-webkit-scrollbar{display:none;}:host([scrollbar=thin]) .viewport::-webkit-scrollbar{width:7px;height:7px;}",
-  ".viewport::-webkit-scrollbar-thumb{background:var(--cu-scroll-thumb,var(--cu-border-strong,#aaa));border:2px solid transparent;background-clip:padding-box;border-radius:99px;}.viewport::-webkit-scrollbar-thumb:hover{background:var(--cu-text-muted,#616161);background-clip:padding-box;}",
+  ".viewport::-webkit-scrollbar-thumb{background:var(--cu-scroll-thumb,var(--cu-border-strong,#aaa));border:2px solid transparent;background-clip:padding-box;border-radius:var(--cu-radius-pill,999px);}.viewport::-webkit-scrollbar-thumb:hover{background:var(--cu-text-muted,#616161);background-clip:padding-box;}",
   ".viewport:focus-visible{outline:2px solid var(--cu-focus,#0067c0);outline-offset:-2px;}.content{min-width:0;min-height:0;}",
   ":host([axis=horizontal]) .content{width:max-content;min-width:100%;}:host([axis=both]) .content{min-width:100%;}",
   ":host([variant=outlined]) .viewport{border:1px solid var(--cu-border,#e5e5e5);border-radius:var(--cu-radius-lg,8px);}",

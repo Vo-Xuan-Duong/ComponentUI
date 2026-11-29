@@ -26,7 +26,7 @@ const css=[
   "outline:0;position:relative;background:transparent;border:0;",
   "color:var(--cu-text-muted,#616161);}",
   ".handle:before{content:'';width:2px;height:34px;max-height:75%;",
-  "background:var(--cu-border-strong,#c9c9c9);border-radius:999px;}",
+  "background:var(--cu-border-strong,#c9c9c9);border-radius:var(--cu-radius-pill,999px);}",
   ".handle:hover:before,.handle:focus-visible:before,:host([dragging]) .handle:before{",
   "background:var(--cu-accent,#0067c0);width:3px;}",
   ".handle:focus-visible{outline:2px solid var(--cu-focus,#0067c0);outline-offset:-1px;",
