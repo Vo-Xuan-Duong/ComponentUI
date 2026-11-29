@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout,sheetRangesOverlap,expandMergedSheetRange,sheetMergeProblem,normalizeSheetMerges} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout,sheetRangesOverlap,expandMergedSheetRange,sheetMergeProblem,normalizeSheetMerges,sheetHeaderRange} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -341,4 +341,28 @@ test("vertical alignment applies to range, avoids duplicate history, and respect
  assert.deepEqual(calls,["history","render","sync"]);
  assert.equal(p._applyVerticalAlignment.call(host,"invalid"),false);
  host.readonly=true;assert.equal(p._applyVerticalAlignment.call(host,"top"),false);
+});
+
+test("header selection covers complete worksheet rows, columns and all cells",()=>{
+ assert.deepEqual(sheetHeaderRange("row",2,4,60,16),{start:"A3",end:"P5",active:"A3"});
+ assert.deepEqual(sheetHeaderRange("column",4,1,60,16),{start:"E1",end:"B60",active:"E1"});
+ assert.deepEqual(sheetHeaderRange("all",0,0,60,16),{start:"A1",end:"P60",active:"A1"});
+ assert.equal(sheetHeaderRange("column",26,26,60,16),null);
+});
+test("header pointer selection extends ranges and supports shift click without changing data",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],host={_rows:Array(60),_columns:Array(17),_headerTarget:target=>target,_selectHeaders:p._selectHeaders,_applyRange:()=>calls.push("range"),_syncFormulaBar:()=>calls.push("formula")};
+ const e=(kind,index,shiftKey=false)=>({button:0,buttons:1,pointerId:7,shiftKey,target:{kind,index},preventDefault(){}});
+ assert.equal(p._startHeaderSelection.call(host,e("column",4)),true);
+ assert.equal(host._rangeEnd,"E60");p._extendHeaderSelection.call(host,e("column",6));assert.equal(host._rangeEnd,"G60");assert.equal(host._activeAddress,"E1");
+ assert.equal(p._startHeaderSelection.call(host,e("column",2,true)),true);assert.equal(host._rangeStart,"E1");assert.equal(host._rangeEnd,"C60");
+ assert.equal(p._startHeaderSelection.call(host,e("row",2)),true);assert.equal(host._rangeEnd,"P3");
+ assert.equal(p._startHeaderSelection.call(host,e("all",0)),true);assert.equal(host._rangeEnd,"P60");
+ assert.equal(calls.length,10);
+});
+test("header hit detection excludes column resize and filter controls",()=>{
+ const p=CuSpreadsheet.prototype;
+ assert.equal(p._headerTarget.call({}, {closest:()=>({})}),null);
+ assert.match(source,/this\._startHeaderSelection\(event\)/);
+ assert.match(source,/this\._extendHeaderSelection\(event\)/);
+ assert.match(source,/this\._handleHeaderKey\(event\)/);
 });
