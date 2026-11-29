@@ -299,5 +299,196 @@ export const SPREADSHEET_ICONS = Object.freeze({
         "d": "m15 18-6-6 6-6"
       }
     ]
+  ],
+  "align-vertical-justify-start": [
+    [
+      "rect",
+      {
+        "width": "14",
+        "height": "6",
+        "x": "5",
+        "y": "16",
+        "rx": "2"
+      }
+    ],
+    [
+      "rect",
+      {
+        "width": "10",
+        "height": "6",
+        "x": "7",
+        "y": "6",
+        "rx": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M2 2h20"
+      }
+    ]
+  ],
+  "remove-formatting": [
+    [
+      "path",
+      {
+        "d": "M4 7V4h16v3"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M5 20h6"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M13 4 8 20"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m15 15 5 5"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m20 15-5 5"
+      }
+    ]
+  ],
+  "strikethrough": [
+    [
+      "path",
+      {
+        "d": "M16 4H9a3 3 0 0 0-2.83 4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M14 12a4 4 0 0 1 0 8H6"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "4",
+        "x2": "20",
+        "y1": "12",
+        "y2": "12"
+      }
+    ]
+  ],
+  "align-vertical-justify-center": [
+    [
+      "rect",
+      {
+        "width": "14",
+        "height": "6",
+        "x": "5",
+        "y": "16",
+        "rx": "2"
+      }
+    ],
+    [
+      "rect",
+      {
+        "width": "10",
+        "height": "6",
+        "x": "7",
+        "y": "2",
+        "rx": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M2 12h20"
+      }
+    ]
+  ],
+  "paint-roller": [
+    [
+      "rect",
+      {
+        "width": "16",
+        "height": "6",
+        "x": "2",
+        "y": "2",
+        "rx": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
+      }
+    ],
+    [
+      "rect",
+      {
+        "width": "4",
+        "height": "6",
+        "x": "8",
+        "y": "16",
+        "rx": "1"
+      }
+    ]
+  ],
+  "grid-2x2": [
+    [
+      "path",
+      {
+        "d": "M12 3v18"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M3 12h18"
+      }
+    ],
+    [
+      "rect",
+      {
+        "x": "3",
+        "y": "3",
+        "width": "18",
+        "height": "18",
+        "rx": "2"
+      }
+    ]
+  ],
+  "align-vertical-justify-end": [
+    [
+      "rect",
+      {
+        "width": "14",
+        "height": "6",
+        "x": "5",
+        "y": "12",
+        "rx": "2"
+      }
+    ],
+    [
+      "rect",
+      {
+        "width": "10",
+        "height": "6",
+        "x": "7",
+        "y": "2",
+        "rx": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M2 22h20"
+      }
+    ]
   ]
 });

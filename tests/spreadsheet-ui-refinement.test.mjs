@@ -124,3 +124,25 @@ test("fill copies source pattern and formatting once per gesture",()=>{
  assert.deepEqual(host._cells.map(r=>r[0]),["=B1","=B2","=B3","=B4","=B5"]);assert.equal(host._formats.A3,"currency");assert.deepEqual(host._cellStyles.A5,{bold:true});assert.deepEqual(calls,["history","render"]);assert.equal(host._activeAddress,"A1");assert.equal(host._rangeEnd,"A5");
  host.readonly=true;assert.equal(CuSpreadsheet.prototype._fillSelection.call(host,sheetRangeBounds("A1","A2"),sheetRangeBounds("A1","A5")),false);
 });
+
+test("spreadsheet suppresses inherited row hover without overriding cell fills",()=>{
+ assert.match(source,/\.sheet-scroll tbody tr:hover,\.sheet-scroll tbody tr\[data-selected=true\],\.sheet-scroll tbody tr\[data-context=true\]\{background:transparent\}/);
+ assert.match(source,/style\?\.fill\)cell\.style\.backgroundColor=style\.fill/);
+ assert.match(source,/data-selected=true\]:not\(\[data-editing=true\]\)::after/);
+});
+test("toolbar exposes real format painter, clear format, vertical alignment and borders",()=>{
+ for(const action of ["format-painter","clear-format","font-down","font-up","strike","valign-top","valign-middle","valign-bottom","border-menu","gridlines"])assert.ok(source.includes('data-action=\\"'+action+'\\"'),action);
+ assert.match(source,/this\._borderMenu\.showAt/);
+});
+test("format painter copies style and number format but never cell data",()=>{
+ const cells=[["10","20"]],calls=[],host={readonly:false,_activeAddress:"A1",_cells:cells,_formats:{A1:"currency"},_cellStyles:{A1:{bold:true}},_selectedPoints:()=>[{address:"B1"}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_syncSheetChrome:()=>{}};
+ assert.equal(CuSpreadsheet.prototype._toggleFormatPainter.call(host),true);assert.equal(CuSpreadsheet.prototype._applyCopiedFormat.call(host),true);
+ assert.deepEqual(host._cellStyles.B1,{bold:true});assert.equal(host._formats.B1,"currency");assert.deepEqual(host._cells,[["10","20"]]);assert.equal(host._formatPainter,null);
+ assert.equal(CuSpreadsheet.prototype._clearFormats.call(host),true);assert.equal(host._formats.B1,undefined);assert.equal(host._cellStyles.B1,undefined);assert.deepEqual(calls,["history","render","history","render"]);
+});
+test("outer and inner borders target only the requested edges",()=>{
+ const host={readonly:false,_rangeStart:"A1",_rangeEnd:"B2",_cellStyles:{},_selectedPoints:()=>[{row:0,column:0,address:"A1"},{row:0,column:1,address:"B1"},{row:1,column:0,address:"A2"},{row:1,column:1,address:"B2"}],_recordHistory:()=>{},_syncGrid:()=>{}};
+ assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"outer"),true);assert.deepEqual(host._cellStyles.A1,{borderTop:true,borderLeft:true});assert.deepEqual(host._cellStyles.B2,{borderBottom:true,borderRight:true});
+ assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"none"),true);assert.deepEqual(host._cellStyles.A1,{});assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"inner"),true);assert.deepEqual(host._cellStyles.A1,{borderBottom:true,borderRight:true});
+ host.readonly=true;assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"all"),false);
+});
