@@ -490,3 +490,35 @@ test("identical adjacent borders draw once without hiding page-edge borders",()=
  assert.equal(fn.call(host,"B2","Top",{...style,borderColor:"#ff0000"}),false);
  host._filtersEnabled=true;assert.equal(fn.call(host,"B2","Top",style),false);
 });
+
+test("single pointer selection focuses the cell immediately without waiting for pointerup",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],cell={dataset:{rowId:"3",columnKey:"E"}};
+ const host={_headerSelection:{kind:"row"},_applyRange:()=>calls.push("range"),_syncFormulaBar:()=>calls.push("formula"),_focusSelectionCell:()=>calls.push("focus")};
+ const event={button:0,pointerId:4,pointerType:"mouse",target:{closest:selector=>selector.startsWith("td[")?cell:null},preventDefault:()=>calls.push("prevent")};
+ assert.equal(p._startCellSelection.call(host,event),true);
+ assert.equal(host._activeAddress,"E3");assert.equal(host._rangeEnd,"E3");assert.equal(host._headerSelection,null);
+ assert.deepEqual(calls,["prevent","range","formula","focus"]);
+ cell.dataset.editing="true";assert.equal(p._startCellSelection.call(host,event),false);
+ assert.equal(calls.length,4);
+});
+test("direct typing focuses the new inline editor and preserves the first character",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],editor={value:"old",focus:()=>calls.push("focus"),shadowRoot:{querySelector:()=>({setSelectionRange:(a,b)=>calls.push([a,b])})}};
+ const cell={dataset:{rowId:"3",columnKey:"E"},matches:()=>true};
+ const host={readonly:false,editCell:(id,key)=>{calls.push([id,key]);return true;},_rootCell:()=>({querySelector:()=>editor}),_beginTypedEdit:p._beginTypedEdit};
+ const event={target:cell,key:"7",preventDefault:()=>calls.push("prevent"),stopPropagation:()=>calls.push("stop")};
+ p._handleSheetKey.call(host,event);assert.equal(editor.value,"7");assert.deepEqual(calls,[["3","E"],"focus",[1,1],"prevent","stop"]);
+ calls.length=0;p._handleSheetKey.call(host,{...event,key:"="});assert.equal(editor.value,"=");
+ calls.length=0;p._handleSheetKey.call(host,{...event,key:"đ"});assert.equal(editor.value,"đ");
+ calls.length=0;p._handleSheetKey.call(host,{...event,key:"v",ctrlKey:true});assert.deepEqual(calls,[]);
+ calls.length=0;host.readonly=true;p._handleSheetKey.call(host,event);assert.deepEqual(calls,[]);
+ host.readonly=false;host.editCell=()=>false;p._handleSheetKey.call(host,event);assert.deepEqual(calls,[]);
+});
+test("sheet key routing captures cell keys while leaving live editors untouched",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],cell={dataset:{rowId:"2",columnKey:"B"},matches:()=>true};
+ const host={readonly:false,editCell:(...args)=>{calls.push(args);return true;}};
+ const e={target:cell,key:"F2",preventDefault:()=>calls.push("prevent"),stopPropagation:()=>calls.push("stop")};
+ p._handleSheetKey.call(host,e);assert.deepEqual(calls,[["2","B"],"prevent","stop"]);
+ calls.length=0;cell.dataset.editing="true";p._handleSheetKey.call(host,e);assert.deepEqual(calls,[]);
+ cell.dataset.editing="false";p._handleSheetKey.call(host,{...e,key:"Process"});assert.deepEqual(calls,[["2","B"]]);
+ assert.match(source,/this\._scroll\.addEventListener\("keydown",event=>\{this\._clearIntersectionCursor\(\);if\(this\._handleHeaderKey\(event\)\)event\.stopPropagation\(\);else this\._handleSheetKey\(event\);\},true\)/);
+});

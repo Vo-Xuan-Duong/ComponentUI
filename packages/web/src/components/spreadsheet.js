@@ -321,13 +321,13 @@ export class CuSpreadsheet extends CuDataGrid {
     this._scroll.addEventListener("contextmenu",event=>this._openSpreadsheetMenu(event),true);
     this._scroll.addEventListener("keydown",event=>{if(event.key==="ContextMenu"||(event.shiftKey&&event.key==="F10"))this._openSpreadsheetMenu(event,true);},true);
     this._scroll.addEventListener("focusin", event => { const cell = event.target.closest("td[data-row-id][data-column-key]"); if (cell) this._activateCell(cell); });
-    this._scroll.addEventListener("pointerdown",event=>{this._selectionPointer=null;this._headerDrag=null;if(this._startHeaderSelection(event))return;const cell=event.target.closest("td[data-row-id][data-column-key]");if(!cell||event.button!==0||cell.dataset.editing==="true"||event.target.closest(".sheet-fill-handle"))return;this._headerSelection=null;this._selectionPointer=event.pointerId;const address=cell.dataset.columnKey+cell.dataset.rowId;if(!event.shiftKey){this._rangeStart=this._activeAddress=address;}this._selectionAnchor=this._rangeStart;this._rangeEnd=address;this._applyRange();this._syncFormulaBar();});
+    this._scroll.addEventListener("pointerdown",event=>{this._selectionPointer=null;this._headerDrag=null;if(!this._startHeaderSelection(event))this._startCellSelection(event);});
     for(const type of ["pointerup","pointercancel","pointerleave"])this._scroll.addEventListener(type,()=>{const selecting=this._selectionPointer!=null||Boolean(this._headerDrag);this._selectionPointer=null;this._headerDrag=null;if(selecting&&type==="pointerup"){if(this._formatPainter)this._applyCopiedFormat();this._focusSelectionCell();}});
     this._scroll.addEventListener("pointerover",event=>{if(this._headerDrag){this._extendHeaderSelection(event);return;}if(this._selectionPointer!==event.pointerId||!(event.buttons&1)||this._fillDrag)return;const cell=event.target.closest("td[data-row-id][data-column-key]");if(!cell||cell.dataset.editing==="true")return;const address=cell.dataset.columnKey+cell.dataset.rowId;if(address===this._rangeEnd)return;this._rangeStart=this._selectionAnchor||this._rangeStart;this._rangeEnd=address;this._applyRange();});
     this._scroll.addEventListener("pointermove",event=>this._updateIntersectionCursor(event));
     for(const type of ["pointerleave","pointerdown","pointercancel","scroll"])this._scroll.addEventListener(type,()=>this._clearIntersectionCursor());
     this._scroll.addEventListener("scroll",()=>this._refreshRangeFrame());
-    this._scroll.addEventListener("keydown",event=>{this._clearIntersectionCursor();if(!this._handleHeaderKey(event))this._handleSheetKey(event);});
+    this._scroll.addEventListener("keydown",event=>{this._clearIntersectionCursor();if(this._handleHeaderKey(event))event.stopPropagation();else this._handleSheetKey(event);},true);
     this._scroll.addEventListener("copy", event => this._copy(event)); this._scroll.addEventListener("cut", event => this._copy(event, true)); this._scroll.addEventListener("paste", event => this._paste(event));
     this._fileInput.addEventListener("change", () => this._importFile());
     this._computedCache = calculateSheet(this._cells);
@@ -382,6 +382,19 @@ export class CuSpreadsheet extends CuDataGrid {
     this._headerSelection={kind,anchor,end};this._rangeStart=range.start;this._rangeEnd=range.end;this._activeAddress=range.active;
     if(kind==="column"||kind==="all"){const row=this._visiblePageRows?.[0]?.id;if(row)this._activeAddress=range.active.replace(/\d+$/,String(row));}
     this._applyRange();this._syncFormulaBar();return true;
+  }
+  _startCellSelection(event){
+    const target=event.target,cell=target.closest?.("td[data-row-id][data-column-key]");
+    if(!cell||event.button!==0||cell.dataset.editing==="true"||target.closest(".sheet-fill-handle,input,textarea,button,[data-cell-editor]"))return false;
+    if(target.closest("a")&&(event.ctrlKey||event.metaKey))return false;
+    // Focus synchronously; a selection frame or pointerleave can interrupt pointerup.
+    // Suppress the browser's subsequent mouse focus change, not touch scrolling.
+    if(event.pointerType==="mouse"||!event.pointerType)event.preventDefault();
+    this._headerSelection=null;this._selectionPointer=event.pointerId;
+    const address=cell.dataset.columnKey+cell.dataset.rowId;
+    if(!event.shiftKey)this._rangeStart=this._activeAddress=address;
+    this._selectionAnchor=this._rangeStart;this._rangeEnd=address;
+    this._applyRange();this._syncFormulaBar();this._focusSelectionCell();return true;
   }
   _focusSelectionCell(){
     const cell=this._rootCell(this._activeAddress);if(!cell)return;
@@ -535,10 +548,11 @@ export class CuSpreadsheet extends CuDataGrid {
   _handleSheetKey(event){
     // Native editing keys and clipboard shortcuts belong to the inline editor.
     const cell=event.target;if(event.defaultPrevented||event.isComposing||!cell?.matches?.("td[data-row-id][data-column-key]")||cell.dataset.editing==="true")return;
-    const key=event.key,mod=event.ctrlKey||event.metaKey;
+    const key=event.key,altGraph=Boolean(event.getModifierState?.("AltGraph")),mod=(event.ctrlKey||event.metaKey)&&!altGraph;
+    const consume=()=>{event.preventDefault();event.stopPropagation?.();};
     if(mod&&!event.altKey&&key.toLowerCase()==="z"){event.preventDefault();if(!this.readonly)event.shiftKey?this.redo():this.undo();return;}
     if(mod&&!event.altKey&&key.toLowerCase()==="y"){event.preventDefault();if(!this.readonly)this.redo();return;}
-    if(mod||event.altKey)return;
+    if(mod||(event.altKey&&!altGraph))return;
     if(key==="Escape"&&this._fillDrag){event.preventDefault();this._cancelFillDrag();this._applyRange();return;}
     if(key==="Escape"&&this._formatPainter){event.preventDefault();this._formatPainter=null;this._syncSheetChrome();return;}
     const arrows={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
@@ -546,12 +560,14 @@ export class CuSpreadsheet extends CuDataGrid {
     if(key==="Tab"){const point=parseCellAddress(this._activeAddress);const next=point.column+(event.shiftKey?-1:1);if(next<0||next>=26)return;event.preventDefault();this._moveActive(0,event.shiftKey?-1:1);return;}
     if(this.readonly)return;
     if(key==="Delete"){event.preventDefault();this._clearSelectedCells();return;}
-    if(key==="Backspace"||key.length===1){event.preventDefault();this._beginTypedEdit(cell,key==="Backspace"?"":key);}
+    if(key==="Enter"||key==="F2"){if(this.editCell(cell.dataset.rowId,cell.dataset.columnKey))consume();return;}
+    if(key==="Dead"||key==="Process"||event.keyCode===229){this.editCell(cell.dataset.rowId,cell.dataset.columnKey);return;}
+    if(key==="Backspace"||(typeof key==="string"&&Array.from(key).length===1)){if(this._beginTypedEdit(cell,key==="Backspace"?"":key)!==false)consume();}
   }
   _beginTypedEdit(cell,initial){
     if(!this.editCell(cell.dataset.rowId,cell.dataset.columnKey))return false;
     const editor=this._rootCell(cell.dataset.columnKey+cell.dataset.rowId)?.querySelector("[data-cell-editor]");if(!editor)return false;
-    editor.value=initial;const input=editor.shadowRoot?.querySelector("input");input?.setSelectionRange(initial.length,initial.length);return true;
+    editor.value=initial;editor.focus({preventScroll:true});const input=editor.shadowRoot?.querySelector("input");input?.setSelectionRange(initial.length,initial.length);return true;
   }
   _clearSelectedCells(){
     if(this.readonly)return false;
