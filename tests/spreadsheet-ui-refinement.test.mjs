@@ -132,7 +132,7 @@ test("spreadsheet suppresses inherited row hover without overriding cell fills",
 });
 test("toolbar exposes real format painter, clear format, vertical alignment and borders",()=>{
  for(const action of ["format-painter","clear-format","font-down","font-up","strike","valign-top","valign-middle","valign-bottom","border-menu","gridlines"])assert.ok(source.includes('data-action=\\"'+action+'\\"'),action);
- assert.match(source,/this\._borderMenu\.showAt/);
+ assert.match(source,/this\._borderMenu\.show\(\)/);
 });
 test("format painter copies style and number format but never cell data",()=>{
  const cells=[["10","20"]],calls=[],host={readonly:false,_activeAddress:"A1",_cells:cells,_formats:{A1:"currency"},_cellStyles:{A1:{bold:true}},_selectedPoints:()=>[{address:"B1"}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_syncSheetChrome:()=>{}};
@@ -463,4 +463,30 @@ test("default colors remove only the targeted formatting and avoid redundant his
  assert.equal(host._cellStyles.A1.fill,"#123456");assert.equal(host._cellStyles.B1.fill,"#123456");
  assert.equal(apply.call(host,"fill","url(x)"),false);host.readonly=true;assert.equal(apply.call(host,"fill",""),false);
  assert.deepEqual(calls,["history","render","history","render"]);
+});
+
+test("border popover uses ten visual patterns and shared color and style panels",()=>{
+ const toolbar=JSON.parse(/ribbon\.innerHTML = ("(?:\\.|[^"\\])*");/.exec(source)[1]);
+ assert.deepEqual([...toolbar.matchAll(/data-border-mode="([^"]+)"/g)].map(m=>m[1]),["all","inner","horizontal","vertical","outer","none","top","left","bottom","right"]);
+ assert.match(toolbar,/data-border-view="color" hidden/);assert.match(toolbar,/data-border-view="style" hidden/);
+ assert.match(toolbar,/data-border-style="double"/);assert.match(toolbar,/aria-label="Border patterns"/);
+ assert.match(source,/this\._showBorderSection\(borderSection\)/);
+});
+test("horizontal and vertical inner border patterns are independent",()=>{
+ const points=[{row:0,column:0,address:"A1"},{row:0,column:1,address:"B1"},{row:1,column:0,address:"A2"},{row:1,column:1,address:"B2"}],calls=[];
+ const host={readonly:false,_rangeStart:"A1",_rangeEnd:"B2",_cellStyles:{},_selectedPoints:()=>points,_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render")};
+ const apply=CuSpreadsheet.prototype._applyBorders;
+ assert.equal(apply.call(host,"horizontal"),true);assert.deepEqual(host._cellStyles.A1,{borderBottom:true});assert.deepEqual(host._cellStyles.A2,{borderTop:true});
+ assert.equal(apply.call(host,"horizontal"),false);
+ assert.equal(apply.call(host,"vertical"),true);assert.deepEqual(host._cellStyles.A1,{borderBottom:true,borderRight:true});
+ assert.equal(apply.call(host,"none"),true);assert.deepEqual(host._cellStyles.A1,{});
+ assert.equal(apply.call(host,"none"),false);assert.equal(calls.length,6);
+});
+test("identical adjacent borders draw once without hiding page-edge borders",()=>{
+ const fn=CuSpreadsheet.prototype._sharedBorderAlreadyDrawn,style={borderTop:true,borderLeft:true};
+ const host={_cellStyles:{A2:{borderRight:true},B1:{borderBottom:true},B100:{borderBottom:true}},_pageSize:()=>100};
+ assert.equal(fn.call(host,"B2","Left",style),true);assert.equal(fn.call(host,"B2","Top",style),true);
+ assert.equal(fn.call(host,"B2","Right",style),false);assert.equal(fn.call(host,"B101","Top",style),false);
+ assert.equal(fn.call(host,"B2","Top",{...style,borderColor:"#ff0000"}),false);
+ host._filtersEnabled=true;assert.equal(fn.call(host,"B2","Top",style),false);
 });
