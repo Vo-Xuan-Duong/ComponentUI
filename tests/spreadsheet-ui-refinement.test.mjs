@@ -55,7 +55,9 @@ test("clear selected cells records one history entry and ignores empty cells",()
 test("spreadsheet selection cursor, text cursor and resize cursor are distinct",()=>{
  assert.match(source,/--cu-spreadsheet-cell-cursor/);
  assert.match(source,/cursor:var\(--cu-spreadsheet-cell-cursor,default\)/);
- assert.doesNotMatch(source,/crosshair|data:image\/svg\+xml/);
+ assert.match(source,/--cu-spreadsheet-intersection-cursor/);
+ assert.match(source,/10 10, default/);
+ assert.match(source,/data-intersection-cursor=true\]:not\(\[data-editing=true\]\)/);
  assert.match(source,/td:not\(\[data-editing=true\]\)\{cursor:default\}/);
  assert.match(source,/cursor:text;user-select:text/);
  assert.match(source,/cursor:col-resize/);
@@ -73,4 +75,25 @@ test("column width changes are clamped, undoable and respect readonly",()=>{
 test("AutoFit measures all stored rows including formatted values",()=>{
  const context={font:"",measureText:value=>({width:value.length*10})},host={readonly:false,_columns:[{key:"A"}],_cells:[["x"],["longest content"]],_cellStyles:{},ownerDocument:{createElement:()=>({getContext:()=>context}),defaultView:{getComputedStyle:()=>({getPropertyValue:()=>"system-ui"})}},_cellDisplayValue:row=>row.id==="1"?"x":"longest content",_setSheetColumnWidth:(key,width)=>({key,width})};
  assert.deepEqual(CuSpreadsheet.prototype.autoFitColumn.call(host,"A"),{key:"A",width:168});
+});
+
+test("rounded plus appears only at a genuine four-data-cell intersection",()=>{
+ const make=(left,top,index)=>({dataset:{},cellIndex:index,matches:()=>true,getBoundingClientRect:()=>({left,top,right:left+100,bottom:top+28})});
+ const a=make(0,0,0),b=make(100,0,1),c=make(0,28,0),d=make(100,28,1);
+ const upper={cells:[a,b]},lower={cells:[c,d]};upper.nextElementSibling=lower;lower.previousElementSibling=upper;
+ for(const el of upper.cells)el.parentElement=upper;for(const el of lower.cells)el.parentElement=lower;
+ a.nextElementSibling=b;b.previousElementSibling=a;c.nextElementSibling=d;d.previousElementSibling=c;
+ const hit=(el,x,y)=>CuSpreadsheet.prototype._isCellIntersection.call({},el,x,y);
+ assert.equal(hit(a,99,27),true);assert.equal(hit(b,101,27),true);assert.equal(hit(c,99,29),true);assert.equal(hit(d,101,29),true);
+ assert.equal(hit(a,50,14),false);assert.equal(hit(a,99,14),false);assert.equal(hit(a,50,27),false);
+ assert.equal(hit(a,1,1),false);assert.equal(hit(d,199,55),false);assert.equal(hit(a,96,24),false);
+ d.dataset.editing="true";assert.equal(hit(a,99,27),false);delete d.dataset.editing;
+ lower.cells=[c];assert.equal(hit(a,99,27),false);
+});
+test("intersection cursor clears on leaving a corner or entering the editor",()=>{
+ const cell={dataset:{}},host={_intersectionCell:null,_isCellIntersection:()=>true,_clearIntersectionCursor:CuSpreadsheet.prototype._clearIntersectionCursor};
+ const move=CuSpreadsheet.prototype._updateIntersectionCursor;
+ move.call(host,{target:{closest:()=>cell},pointerType:"mouse",buttons:0,clientX:10,clientY:10});assert.equal(cell.dataset.intersectionCursor,"true");
+ move.call(host,{target:{closest:()=>cell},pointerType:"mouse",buttons:1,clientX:10,clientY:10});assert.equal(cell.dataset.intersectionCursor,undefined);
+ move.call(host,{target:{closest:()=>cell},pointerType:"touch",buttons:0});assert.equal(host._intersectionCell,null);
 });
