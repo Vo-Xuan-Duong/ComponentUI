@@ -27,3 +27,27 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Sum: /);
  assert.match(source,/Avg: /);
 });
+
+import {CuSpreadsheet} from "../packages/web/src/components/spreadsheet.js";
+test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
+ assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
+ assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
+ assert.doesNotMatch(source,/\.cell-editor\{min-width:130px/);
+ assert.match(source,/\.cell-editor::part\(field\)/);
+ assert.match(source,/cu-select::part\(control\)\{padding-inline:8px;gap:4px/);
+});
+test("typing starts an edit, Delete clears selection and editor shortcuts stay local",()=>{
+ const calls=[],cell={dataset:{rowId:"3",columnKey:"A"},matches:()=>true};
+ const host={readonly:false,_activeAddress:"A3",_beginTypedEdit:(c,v)=>calls.push(["edit",v]),_clearSelectedCells:()=>calls.push(["clear"]),_moveActive:(...v)=>calls.push(v)};
+ const key=(key,extra={})=>CuSpreadsheet.prototype._handleSheetKey.call(host,{target:cell,key,preventDefault(){},...extra});
+ key("x");key("Backspace");key("Delete");key("Tab");key("Tab",{shiftKey:true});key("ArrowDown");
+ cell.dataset.editing="true";key("Delete");cell.dataset.editing="false";host.readonly=true;key("x");
+ assert.deepEqual(calls,[["edit","x"],["edit",""],["clear"],[0,1],[1,0,undefined]]);
+});
+test("clear selected cells records one history entry and ignores empty cells",()=>{
+ const calls=[],host={readonly:false,_cells:[["a",""],["b","c"]],_sheets:[{}],_sheetIndex:0,_activeAddress:"A1",_rows:[],_selectedPoints:()=>[{row:0,column:0},{row:0,column:1},{row:1,column:0}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_rootCell:()=>null,dispatchEvent:()=>true};
+ // The browser-independent method emits normal CustomEvents in browser environments.
+ if(typeof CustomEvent!=="function")return;
+ assert.equal(CuSpreadsheet.prototype._clearSelectedCells.call(host),true);
+ assert.deepEqual(host._cells,[["",""],["","c"]]);assert.deepEqual(calls,["history","render"]);
+});

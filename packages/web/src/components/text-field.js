@@ -15,7 +15,7 @@ export class CuTextField extends BrowserElement {
     super();
     this._internals = this.attachInternals?.() ?? null;
     const root = mount(this, fieldStyle,
-      '<label><span part="label" class="label"></span><input part="input"><span class="hint" part="hint"></span><span class="error" part="error"></span></label>');
+      '<label part="field"><span part="label" class="label"></span><input part="input"><span class="hint" part="hint"></span><span class="error" part="error"></span></label>');
     this._input = root.querySelector("input");
     this._label = root.querySelector(".label");
     this._hint = root.querySelector(".hint");
