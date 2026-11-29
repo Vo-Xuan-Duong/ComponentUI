@@ -51,3 +51,25 @@ test("clear selected cells records one history entry and ignores empty cells",()
  assert.equal(CuSpreadsheet.prototype._clearSelectedCells.call(host),true);
  assert.deepEqual(host._cells,[["",""],["","c"]]);assert.deepEqual(calls,["history","render"]);
 });
+
+test("spreadsheet selection cursor, text cursor and resize cursor are distinct",()=>{
+ assert.match(source,/--cu-spreadsheet-cell-cursor/);
+ assert.match(source,/data:image\/svg\+xml/);
+ assert.match(source,/12 12, crosshair/);
+ assert.match(source,/cursor:text;user-select:text/);
+ assert.match(source,/cursor:col-resize/);
+ assert.match(source,/dataset\.rangeHeader/);
+ assert.match(source,/this\._selectionPointer!==event\.pointerId/);
+});
+test("column width changes are clamped, undoable and respect readonly",()=>{
+ const calls=[],host={readonly:false,_columnWidths:{},_recordHistory:()=>calls.push("history"),_syncColumnWidths:()=>calls.push("width"),_syncSheetChrome:()=>calls.push("chrome")};
+ const set=CuSpreadsheet.prototype._setSheetColumnWidth;
+ assert.equal(set.call(host,"A",900),true);assert.equal(host._columnWidths.A,800);
+ assert.equal(set.call(host,"A",900),false);assert.equal(set.call(host,"A",10),true);assert.equal(host._columnWidths.A,72);
+ host.readonly=true;assert.equal(set.call(host,"A",100),false);
+ assert.deepEqual(calls,["history","width","chrome","history","width","chrome"]);
+});
+test("AutoFit measures all stored rows including formatted values",()=>{
+ const context={font:"",measureText:value=>({width:value.length*10})},host={readonly:false,_columns:[{key:"A"}],_cells:[["x"],["longest content"]],_cellStyles:{},ownerDocument:{createElement:()=>({getContext:()=>context}),defaultView:{getComputedStyle:()=>({getPropertyValue:()=>"system-ui"})}},_cellDisplayValue:row=>row.id==="1"?"x":"longest content",_setSheetColumnWidth:(key,width)=>({key,width})};
+ assert.deepEqual(CuSpreadsheet.prototype.autoFitColumn.call(host,"A"),{key:"A",width:168});
+});
