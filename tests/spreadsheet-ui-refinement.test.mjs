@@ -181,3 +181,25 @@ test("structural insert below and right remap existing formats and preserve form
  assert.equal(CuSpreadsheet.prototype._insertDelete.call(host,"column",false,false,1),true);
  assert.deepEqual(host._cells[2],["2","","=A3"]);assert.deepEqual(host._cellStyles.C3,{bold:true});assert.equal(host._columnWidths.C,120);
 });
+
+test("worksheet bar places compact controls on the left and exposes active tab actions",()=>{
+ assert.match(source,/sheet-bottom-actions.*data-sheet-action="add".*data-sheet-action="list".*role="tablist"/);
+ assert.match(source,/\.sheet-bottom\{[^}]*min-height:32px/);
+ assert.match(source,/\.sheet-scroll::-webkit-scrollbar,\.sheet-tabs::-webkit-scrollbar\{height:7px;width:7px\}/);
+ assert.match(source,/menu.setAttribute\("name","chevron-down"\)/);
+ assert.match(source,/this\._sheetMenu\.showAt/);
+ assert.match(source,/if\(signature===this\._sheetTabSignature\)return/);
+});
+test("worksheet list and menu have only essential actions, including readonly navigation",()=>{
+ const host={readonly:false,_sheets:[{name:"Sheet 1"},{name:"Budget"}],_sheetIndex:1};
+ const proto=CuSpreadsheet.prototype;
+ assert.deepEqual(proto._sheetListItems.call(host),[{value:"sheet:0",label:"Sheet 1",icon:"file",disabled:false},{value:"sheet:1",label:"Budget",icon:"check",disabled:false}]);
+ assert.deepEqual(proto._sheetTabActions.call(host,1).map(x=>x.value),["rename","delete"]);
+ host.readonly=true;assert.equal(proto._sheetTabActions.call(host,1).length,0);assert.equal(proto._sheetListItems.call(host).length,2);
+ host.readonly=false;host._sheets=[{name:"Sheet 1"}];assert.equal(proto._sheetTabActions.call(host,0)[1].disabled,true);
+});
+test("adding a worksheet avoids reused default names; selecting same sheet preserves selection",()=>{
+ const host={readonly:false,_sheets:[{name:"Sheet 1"},{name:"Sheet 3"}],_sheetIndex:0,_activeAddress:"C3",_recordHistory(){},_switchSheet(index){this._sheetIndex=index;},dispatchEvent(){return true;}};
+ assert.equal(CuSpreadsheet.prototype.addSheet.call(host),true);assert.equal(host._sheets[2].name,"Sheet 2");
+ assert.equal(CuSpreadsheet.prototype._switchSheet.call(host,2),false);assert.equal(host._activeAddress,"C3");assert.equal(CuSpreadsheet.prototype._switchSheet.call(host,99),false);
+});
