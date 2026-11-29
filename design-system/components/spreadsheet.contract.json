@@ -32,7 +32,10 @@
     "TextField",
     "ColorPicker",
     "Dialog",
-    "ConfirmDialog"
+    "ConfirmDialog",
+    "Toolbar",
+    "Popover",
+    "Icon"
   ],
   "accessibility": {
     "formAssociated": false

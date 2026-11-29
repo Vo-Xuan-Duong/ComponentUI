@@ -12,8 +12,10 @@ import { NAVIGATION_ICONS } from "./data/navigation.js";
 import { UTILITY_ICONS } from "./data/utility.js";
 import { WORKFLOW_ICONS } from "./data/workflow.js";
 
+import { SPREADSHEET_ICONS } from "./data/spreadsheet.js";
+
 export const ICON_NODES = Object.freeze({
-  ...ACTION_ICONS, ...NAVIGATION_ICONS, ...UTILITY_ICONS, ...WORKFLOW_ICONS
+  ...ACTION_ICONS, ...NAVIGATION_ICONS, ...UTILITY_ICONS, ...WORKFLOW_ICONS, ...SPREADSHEET_ICONS
 });
 export const ICON_NAMES = Object.freeze(Object.keys(ICON_NODES));
 export function getIconNodes(name) {

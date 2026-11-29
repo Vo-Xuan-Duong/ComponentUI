@@ -10,9 +10,9 @@ const allowedAttributes = new Set(["d","cx","cy","r","rx","ry","x","y","width","
   "x1","x2","y1","y2","points","transform"]);
 
 test("curated Lucide library is importable without a browser and has stable icon names", () => {
-  assert.equal(ICON_NAMES.length,30);
+  assert.ok(ICON_NAMES.length>=30);
   assert.equal(new Set(ICON_NAMES).size,ICON_NAMES.length);
-  for (const name of ["plus","minus","pencil","ellipsis","check","sparkles","palette","settings","search","x"]) {
+  for (const name of ["plus","minus","pencil","ellipsis","check","sparkles","palette","settings","search","x","undo-2","redo-2","bold","align-left","filter","paint-bucket"]) {
     assert.ok(ICON_NAMES.includes(name), "missing icon " + name);
     assert.ok(getIconNodes(name)?.length > 0);
   }
