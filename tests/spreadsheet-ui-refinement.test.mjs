@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -219,4 +219,33 @@ test("selection geometry remains aligned through zoom and scrolling",()=>{
  assert.deepEqual(sheetRangeFrameRect(first,last,viewport,1,1,20,30,1,2),{left:79,top:58,width:180,height:120});
  assert.equal(sheetRangeFrameRect(first,last,viewport,0,1,0,0),null);
  assert.equal(sheetRangeFrameRect(first,{right:100,bottom:100},viewport,1,1,0,0),null);
+});
+
+test("extended toolbar includes border color, line style, cell presets and hyperlinks",()=>{
+ for(const action of ["border-style","cell-styles","insert-link"])assert.ok(source.includes('data-action=\\"'+action+'\\"'),action);
+ assert.match(source,/data-style-color=\\"borderColor\\"/);
+ for(const format of ["integer","scientific","text"])assert.ok(source.includes('value=\\"'+format+'\\"'));
+ assert.match(source,/anchor.rel="noopener noreferrer"/);
+ assert.match(source,/this\._linkDialog.showModal\(\)/);
+});
+test("border formatting validates styles and colors",()=>{
+ assert.equal(sheetBorderSpec({borderColor:"#ff8800",borderStyle:"dashed",borderWidth:2}),"2px dashed #ff8800");
+ assert.equal(sheetBorderSpec({borderStyle:"double",borderWidth:1}),"3px double var(--cu-text,#242424)");
+ assert.equal(sheetBorderSpec({borderStyle:"invalid",borderColor:"red;display:none",borderWidth:50}),"3px solid var(--cu-text,#242424)");
+});
+test("cell styles update selected formatting in one history entry",()=>{
+ const calls=[],host={readonly:false,_cellStyles:{A1:{italic:true}},_selectedPoints:()=>[{address:"A1"},{address:"B1"}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render")};
+ assert.equal(CuSpreadsheet.prototype._applyCellPreset.call(host,"total"),true);
+ assert.deepEqual(host._cellStyles.A1,{italic:true,bold:true,borderTop:true});assert.deepEqual(host._cellStyles.B1,{bold:true,borderTop:true});assert.deepEqual(calls,["history","render"]);
+ assert.equal(CuSpreadsheet.prototype._applyCellPreset.call(host,"unknown"),false);host.readonly=true;assert.equal(CuSpreadsheet.prototype._applyCellPreset.call(host,"good"),false);
+});
+test("additional number formats display numeric values without changing data",()=>{
+ const host={_formats:{A1:"scientific"},_cellStyles:{A1:{decimals:2}},getComputedCell:()=>12345};
+ const display=CuSpreadsheet.prototype._cellDisplayValue;assert.equal(display.call(host,{id:"1"},{key:"A"}),"1.23e+4");
+ host._formats.A1="text";assert.equal(display.call(host,{id:"1"},{key:"A"}),"12345");
+});
+test("hyperlink sanitizer rejects unsafe protocols and credentials",()=>{
+ const URLMock=class{constructor(raw){const match=/^(https?):\/\/([^/]+)(.*)$/.exec(raw);if(!match)throw Error("invalid");this.protocol=match[1]+":";this.hostname=match[2];this.username=match[2].includes("@")?"user":"";this.password="";this.href=raw;}};
+ assert.equal(safeSheetLink("javascript:alert(1)",URLMock),"");assert.equal(safeSheetLink("data:text/html,test",URLMock),"");
+ assert.equal(safeSheetLink("https://user@example.com",URLMock),"");assert.equal(safeSheetLink(" https://example.com/a ",URLMock),"https://example.com/a");
 });
