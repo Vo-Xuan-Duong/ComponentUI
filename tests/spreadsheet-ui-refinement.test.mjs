@@ -146,3 +146,14 @@ test("outer and inner borders target only the requested edges",()=>{
  assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"none"),true);assert.deepEqual(host._cellStyles.A1,{});assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"inner"),true);assert.deepEqual(host._cellStyles.A1,{borderBottom:true,borderRight:true});
  host.readonly=true;assert.equal(CuSpreadsheet.prototype._applyBorders.call(host,"all"),false);
 });
+
+test("column resize uses a transparent hit area and a subtle one-pixel guide",()=>{
+ assert.match(source,/\.sheet-resizer\{[^}]*width:7px;cursor:col-resize[^}]*background:transparent/);
+ assert.match(source,/\.sheet-resizer::after\{[^}]*width:1px[^}]*opacity:0/);
+ assert.match(source,/\.sheet-resizer:hover::after,\.sheet-resizer:focus-visible::after\{opacity:1\}/);
+ assert.doesNotMatch(source,/\.sheet-resizer:hover\{background:/);
+ assert.match(source,/\.sheet-resizer\[data-resizing=true\]::after\{[^}]*background:var\(--cu-accent/);
+ assert.match(source,/resize\.dataset\.resizing="true"/);
+ assert.match(source,/delete resize\.dataset\.resizing/);
+ assert.match(source,/event\.key==="Escape"&&drag/);
+});
