@@ -54,8 +54,9 @@ test("clear selected cells records one history entry and ignores empty cells",()
 
 test("spreadsheet selection cursor, text cursor and resize cursor are distinct",()=>{
  assert.match(source,/--cu-spreadsheet-cell-cursor/);
- assert.match(source,/data:image\/svg\+xml/);
- assert.match(source,/12 12, crosshair/);
+ assert.match(source,/cursor:var\(--cu-spreadsheet-cell-cursor,default\)/);
+ assert.doesNotMatch(source,/crosshair|data:image\/svg\+xml/);
+ assert.match(source,/td:not\(\[data-editing=true\]\)\{cursor:default\}/);
  assert.match(source,/cursor:text;user-select:text/);
  assert.match(source,/cursor:col-resize/);
  assert.match(source,/dataset\.rangeHeader/);
