@@ -324,3 +324,21 @@ test("merged anchors preserve lowercase address compatibility",()=>{
  const a=cell("A1"),c=cell("C1");host._scroll={querySelectorAll:()=>[a,c]};
  assert.equal(CuSpreadsheet.prototype._rootCell.call(host,"b1"),a);assert.equal(CuSpreadsheet.prototype._rootCell.call(host,"c1"),c);
 });
+
+test("vertical alignment toolbar uses directional Lucide icons",()=>{
+ const toolbar=JSON.parse(/ribbon\.innerHTML = ("(?:\\.|[^"\\])*");/.exec(source)[1]);
+ for(const [action,name] of [["top","arrow-up-to-line"],["middle","fold-vertical"],["bottom","arrow-down-to-line"]]){
+  const button=toolbar.match(new RegExp('<cu-icon-button[^>]*data-action="valign-'+action+'"[^>]*>'))?.[0];
+  assert.ok(button?.includes('name="'+name+'"'));assert.ok(ICON_NAMES.includes(name));
+  assert.ok(button.includes(" toggle"));
+ }
+});
+test("vertical alignment applies to range, avoids duplicate history, and respects readonly",()=>{
+ const p=CuSpreadsheet.prototype,calls=[],host={readonly:false,_cellStyles:{A1:{verticalAlign:"top"},B1:{}},_selectedPoints:()=>[{address:"A1"},{address:"B1"}],_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_syncFormulaBar:()=>calls.push("sync"),_applyStyle:p._applyStyle};
+ assert.equal(p._applyVerticalAlignment.call(host,"bottom"),true);
+ assert.equal(host._cellStyles.A1.verticalAlign,"bottom");assert.equal(host._cellStyles.B1.verticalAlign,"bottom");
+ assert.equal(p._applyVerticalAlignment.call(host,"bottom"),false);
+ assert.deepEqual(calls,["history","render","sync"]);
+ assert.equal(p._applyVerticalAlignment.call(host,"invalid"),false);
+ host.readonly=true;assert.equal(p._applyVerticalAlignment.call(host,"top"),false);
+});
