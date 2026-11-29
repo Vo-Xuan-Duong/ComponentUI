@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -248,4 +248,35 @@ test("hyperlink sanitizer rejects unsafe protocols and credentials",()=>{
  const URLMock=class{constructor(raw){const match=/^(https?):\/\/([^/]+)(.*)$/.exec(raw);if(!match)throw Error("invalid");this.protocol=match[1]+":";this.hostname=match[2];this.username=match[2].includes("@")?"user":"";this.password="";this.href=raw;}};
  assert.equal(safeSheetLink("javascript:alert(1)",URLMock),"");assert.equal(safeSheetLink("data:text/html,test",URLMock),"");
  assert.equal(safeSheetLink("https://user@example.com",URLMock),"");assert.equal(safeSheetLink(" https://example.com/a ",URLMock),"https://example.com/a");
+});
+
+test("date and time formats preserve raw cell data and validate calendar dates",()=>{
+ assert.equal(formatSheetDate(1,"date"),"1900-01-01");
+ assert.equal(formatSheetDate(60,"date"),"1900-02-29");
+ assert.equal(formatSheetDate(61.5,"datetime"),"1900-03-01 12:00:00");
+ assert.equal(formatSheetDate(0.25,"time"),"06:00:00");
+ assert.equal(formatSheetDate("2024-02-29 13:45","datetime"),"2024-02-29 13:45:00");
+ assert.equal(formatSheetDate("2025-02-29","date"),"2025-02-29");
+ assert.equal(formatSheetDate("23:59:59","time"),"23:59:59");
+ assert.equal(formatSheetDate("#VALUE!","date"),"#VALUE!");
+ assert.equal(formatSheetDate("","date"),"");
+});
+test("PNG export bounds allocation and uses selected column widths",()=>{
+ assert.deepEqual(sheetPngLayout(sheetRangeBounds("B2","C4"),{B:130,C:170}),{columns:[130,170],rows:3,width:301,height:85,rowHeight:28});
+ assert.equal(sheetPngLayout(sheetRangeBounds("A1","Z100000")),null);
+ assert.equal(sheetPngLayout(sheetRangeBounds("A1","Z20"),Object.fromEntries(Array.from({length:26},(_,i)=>[String.fromCharCode(65+i),800]))),null);
+ assert.match(source,/canvas\.toBlob/);
+ assert.match(source,/this\._cellDisplayValue\(\{id:String\(row\+1\)\},\{key\}\)/);
+});
+test("focus cell is opt-in, independent of hover, and allowed in readonly",()=>{
+ const calls=[],host={readonly:true,_focusCell:false,_applyRange:()=>calls.push("range"),_syncSheetChrome:()=>calls.push("chrome")};
+ assert.equal(CuSpreadsheet.prototype._action.call(host,"focus-cell"),true);
+ assert.equal(CuSpreadsheet.prototype._action.call(host,"focus-cell"),false);
+ assert.deepEqual(calls,["range","chrome","range","chrome"]);
+ assert.match(source,/data-focus-cell=true.*data-focus-axis=true/);
+});
+test("new toolbar actions and formats have real handlers",()=>{
+ for(const action of ["focus-cell","export-png"])assert.ok(source.includes('data-action=\\"'+action+'\\"'));
+ for(const format of ["date","time","datetime"])assert.ok(source.includes('value=\\"'+format+'\\"'));
+ assert.match(source,/if\(action==="export-png"\)return this\._exportSelectionPng\(\)/);
 });
