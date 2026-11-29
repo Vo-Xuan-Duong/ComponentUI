@@ -430,3 +430,22 @@ test("merged editing uses explicit formula editor and anchor addressing",()=>{
  assert.match(source,/richText:normalizeSheetRichMap/);
  assert.match(source,/cu-text-area label="Select the text to format"/);
 });
+
+test("formula bar is compact without cancel or apply buttons",()=>{
+ const markup=source.match(/formula\.innerHTML = '([^']+)';/)[1];
+ assert.doesNotMatch(markup,/cu-icon-button/);
+ assert.match(markup,/aria-label="Cell address"/);
+ assert.match(markup,/class="sheet-fx"/);
+ assert.match(markup,/aria-label="Cell value or formula"/);
+ assert.doesNotMatch(source,/data-formula-action|dataset\.formulaAction/);
+});
+test("formula bar retains keyboard commit and cancel, readonly and IME protection",()=>{
+ const calls=[],host={readonly:false,_activeAddress:"B2",_formulaInput:{value:"=1+2"},getCell:()=>"",setCell:(address,value)=>{calls.push([address,value]);return true;},_moveActive:(r,c)=>calls.push([r,c]),_syncFormulaBar:()=>calls.push("cancel"),_rootCell:()=>({focus:()=>calls.push("focus")})};
+ const key=(key,extra={})=>({key,preventDefault(){},...extra});
+ const handle=CuSpreadsheet.prototype._handleFormulaBarKey;
+ handle.call(host,key("Enter"));assert.deepEqual(calls,[["B2","=1+2"],[1,0]]);
+ handle.call(host,key("Escape"));assert.deepEqual(calls.slice(2),["cancel","focus"]);
+ host.readonly=true;handle.call(host,key("Enter"));assert.equal(calls.length,4);
+ host.readonly=false;handle.call(host,key("Enter",{isComposing:true}));assert.equal(calls.length,4);
+ host.getCell=()=>host._formulaInput.value;handle.call(host,key("Enter"));assert.deepEqual(calls.slice(4),[[1,0]]);
+});
