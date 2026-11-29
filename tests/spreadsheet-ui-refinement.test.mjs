@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -96,4 +96,31 @@ test("intersection cursor clears on leaving a corner or entering the editor",()=
  move.call(host,{target:{closest:()=>cell},pointerType:"mouse",buttons:0,clientX:10,clientY:10});assert.equal(cell.dataset.intersectionCursor,"true");
  move.call(host,{target:{closest:()=>cell},pointerType:"mouse",buttons:1,clientX:10,clientY:10});assert.equal(cell.dataset.intersectionCursor,undefined);
  move.call(host,{target:{closest:()=>cell},pointerType:"touch",buttons:0});assert.equal(host._intersectionCell,null);
+});
+
+test("range perimeter and fill handle preserve the selection anchor",()=>{
+ for(const edge of ["top","bottom","left","right"])assert.ok(source.includes("data-range-"+edge+"=true"));
+ assert.match(source,/sheet-fill-handle::before/);assert.match(source,/data-fill-preview=true/);assert.match(source,/border-style:dashed/);
+ assert.match(source,/this\._rangeEnd=address;this\._applyRange\(\)/);
+ assert.deepEqual(sheetRangeBounds("B5","A2"),{top:1,bottom:4,left:0,right:1});
+ const bounds=sheetRangeBounds("B2","C3");
+ assert.deepEqual(sheetFillExtent(bounds,{row:5,column:2}),{top:1,bottom:5,left:1,right:2});
+ assert.deepEqual(sheetFillExtent(bounds,{row:0,column:1}),{top:0,bottom:2,left:1,right:2});
+ assert.deepEqual(sheetFillExtent(bounds,{row:1,column:5}),{top:1,bottom:2,left:1,right:5});
+ assert.deepEqual(sheetFillExtent(bounds,{row:2,column:0}),{top:1,bottom:2,left:0,right:2});
+ assert.equal(sheetFillExtent(bounds,{row:2,column:1}),null);
+});
+test("fill formula relative references and plain data",()=>{
+ assert.equal(shiftSheetFillFormula("=A1+B2",2,1),"=B3+C4");
+ assert.equal(shiftSheetFillFormula("=SUM(A1:A3)",1,0),"=SUM(A2:A4)");
+ assert.equal(shiftSheetFillFormula("=A1",-1,0),"=#REF!");
+ assert.equal(shiftSheetFillFormula("123",5,0),"123");
+ assert.equal(shiftSheetFillFormula("=1E2+A1",1,0),"=1E2+A2");
+});
+test("fill copies source pattern and formatting once per gesture",()=>{
+ const calls=[],host={readonly:false,_filtersEnabled:false,_rows:Array(5),_cells:[["=B1","10"],["=B2","20"],["","30"],["","40"],["","50"]],_sheets:[{}],_sheetIndex:0,_formats:{A1:"currency"},_cellStyles:{A1:{bold:true}},_recordHistory:()=>calls.push("history"),_syncGrid:()=>calls.push("render"),_rootCell:()=>null,dispatchEvent:()=>true};
+ if(typeof CustomEvent!=="function")return;
+ assert.equal(CuSpreadsheet.prototype._fillSelection.call(host,sheetRangeBounds("A1","A2"),sheetRangeBounds("A1","A5")),true);
+ assert.deepEqual(host._cells.map(r=>r[0]),["=B1","=B2","=B3","=B4","=B5"]);assert.equal(host._formats.A3,"currency");assert.deepEqual(host._cellStyles.A5,{bold:true});assert.deepEqual(calls,["history","render"]);assert.equal(host._activeAddress,"A1");assert.equal(host._rangeEnd,"A5");
+ host.readonly=true;assert.equal(CuSpreadsheet.prototype._fillSelection.call(host,sheetRangeBounds("A1","A2"),sheetRangeBounds("A1","A5")),false);
 });
