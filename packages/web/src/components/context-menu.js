@@ -1,6 +1,7 @@
 
 import { BrowserElement, mount, notify, define } from "./_shared.js";
 import "./menu.js";
+import "./icon.js";
 import { registerOverlay, unregisterOverlay, isTopOverlay, restoreOverlayFocus, openOverlayTopLayer, closeOverlayTopLayer, watchOverlayViewport, deepActiveElement } from "./_overlay.js";
 const css=[
   ":host{display:inline-block;max-width:100%;font:13px var(--cu-font-body,system-ui);",
@@ -12,8 +13,9 @@ const css=[
   "border-radius:var(--cu-radius-lg,8px);background:var(--cu-surface-elevated,#fff);",
   "box-shadow:none;}",
   ".menu[hidden],slot:not([name]){display:none!important;}",
-  "button[role=menuitem]{display:block;width:100%;box-sizing:border-box;min-height:35px;",
-  "text-align:left;padding:8px 11px;border:0;border-radius:var(--cu-radius-md,6px);",
+  "button[role=menuitem]{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;min-height:31px;",
+  "text-align:left;padding:6px 9px;border:0;border-radius:var(--cu-radius-md,6px);",
+  ".item-label{flex:1;min-width:0}.item-shortcut{color:var(--cu-text-muted,#616161);font-size:11px;white-space:nowrap;margin-inline-start:10px}.item-icon{flex:none;display:flex;align-items:center;justify-content:center;width:16px}.menu-separator{height:1px;background:var(--cu-border,#e5e5e5);margin:4px 3px;}.menu button[data-danger=true]:not(:disabled){color:var(--cu-danger,#c42b1c);}",
   "background:transparent;color:inherit;cursor:pointer;font:inherit;}",
   "button[role=menuitem]:hover:not(:disabled),button[role=menuitem]:focus-visible{",
   "background:var(--cu-state-active);}",
@@ -55,7 +57,7 @@ export class CuContextMenu extends BrowserElement {
     this._menu.addEventListener("click",event=>{
       const button=event.target.closest('[role="menuitem"]');
       if(!button||button.disabled)return;
-      const detail={value:button.dataset.value,label:button.textContent};
+      const detail={value:button.dataset.value,label:button.dataset.label??button.textContent};
       // Restore before dispatch so a consumer can move focus into a new editor/dialog.
       const session=this._session;
       restoreOverlayFocus(this._restoreFocus);
@@ -136,11 +138,16 @@ export class CuContextMenu extends BrowserElement {
       }));
     for(const item of items){
       if(!item)continue;
-      const button=document.createElement("button");
+      if(item.separator===true){const separator=this.ownerDocument.createElement("div");separator.className="menu-separator";separator.setAttribute("role","separator");this._menu.append(separator);continue;}
+      const button=this.ownerDocument.createElement("button");
       button.type="button";button.setAttribute("role","menuitem");button.tabIndex=-1;
       button.disabled=Boolean(item.disabled);
       button.dataset.value=String(item.value??"");
-      button.textContent=String(item.label??item.value??"");
+      const label=String(item.label??item.value??"");button.dataset.label=label;
+      if(item.danger)button.dataset.danger="true";
+      if(item.icon){const icon=this.ownerDocument.createElement("cu-icon");icon.className="item-icon";icon.setAttribute("name",String(item.icon));icon.setAttribute("size","16");icon.setAttribute("aria-hidden","true");button.append(icon);}
+      const text=this.ownerDocument.createElement("span");text.className="item-label";text.textContent=label;button.append(text);
+      if(item.shortcut){const shortcut=this.ownerDocument.createElement("span");shortcut.className="item-shortcut";shortcut.textContent=String(item.shortcut);shortcut.setAttribute("aria-hidden","true");button.append(shortcut);}
       this._menu.append(button);
     }
   }

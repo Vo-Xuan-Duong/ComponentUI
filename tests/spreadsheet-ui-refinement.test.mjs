@@ -157,3 +157,24 @@ test("column resize uses a transparent hit area and a subtle one-pixel guide",()
  assert.match(source,/delete resize\.dataset\.resizing/);
  assert.match(source,/event\.key==="Escape"&&drag/);
 });
+
+test("worksheet context menu is independent of inherited DataGrid menus",()=>{
+ assert.match(source,/_actionsFor\(\)\{return \[\];\}/);
+ assert.match(source,/addEventListener\("contextmenu",event=>this\._openSpreadsheetMenu\(event\),true\)/);
+ assert.match(source,/event\.stopImmediatePropagation\(\)/);
+ assert.match(source,/if\(!this\._isInRange\(address\)\)/);
+ const host={readonly:false,_cells:[["a","b"],["c","d"]],_columnFilters:new Map(),_filtersEnabled:true};
+ const items=CuSpreadsheet.prototype._spreadsheetMenuItems;
+ for(const [kind,expected] of [["cell",["edit-cell","cut","copy","paste","clear-cells","insert-row-below","insert-column-right"]],["row",["insert-row","delete-row","clear-cells"]],["column",["autofit-column","sort-asc","filter-column","delete-column"]]]){
+   const actions=items.call(host,kind,{row:0,column:0});for(const value of expected)assert.ok(actions.some(item=>item.value===value&&!item.disabled),value);
+   assert.ok(actions.some(item=>item.separator));
+ }
+ host.readonly=true;const actions=items.call(host,"cell",{row:0,column:0});assert.equal(actions.find(i=>i.value==="copy").disabled,false);assert.equal(actions.find(i=>i.value==="cut").disabled,true);
+});
+test("structural insert below and right remap existing formats and preserve formulas",()=>{
+ const host={readonly:false,_activeAddress:"A1",_cells:[["1","=A1"],["2","=A2"]],_formats:{A2:"currency"},_cellStyles:{B2:{bold:true}},_columnWidths:{B:120},_sheets:[{}],_sheetIndex:0,_recordHistory:()=>{},_syncGrid:()=>{},_shiftFormulaReferences:CuSpreadsheet.prototype._shiftFormulaReferences};
+ assert.equal(CuSpreadsheet.prototype._insertDelete.call(host,"row",false,false,1),true);
+ assert.deepEqual(host._cells,[["1","=A1"],["",""],["2","=A3"]]);assert.equal(host._formats.A3,"currency");assert.deepEqual(host._cellStyles.B3,{bold:true});
+ assert.equal(CuSpreadsheet.prototype._insertDelete.call(host,"column",false,false,1),true);
+ assert.deepEqual(host._cells[2],["2","","=A3"]);assert.deepEqual(host._cellStyles.C3,{bold:true});assert.equal(host._columnWidths.C,120);
+});
