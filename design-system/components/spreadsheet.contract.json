@@ -16,13 +16,23 @@
     "computedCells": "(string | number)[][] (readonly)"
   },
   "events": [
-    "cu-cell-change"
+    "cu-cell-change",
+    "cu-sheet-change",
+    "cu-import",
+    "cu-paste"
   ],
   "composition": [
     "DataGrid",
     "DataTable",
     "ContextMenu",
-    "FormulaInput parser"
+    "FormulaInput parser",
+    "IconButton",
+    "Button",
+    "Select",
+    "TextField",
+    "ColorPicker",
+    "Dialog",
+    "ConfirmDialog"
   ],
   "accessibility": {
     "formAssociated": false
