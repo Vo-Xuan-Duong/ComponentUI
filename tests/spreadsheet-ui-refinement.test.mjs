@@ -28,7 +28,7 @@ test("overflow actions and selection statistics remain available",()=>{
  assert.match(source,/Avg: /);
 });
 
-import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout,sheetRangesOverlap,expandMergedSheetRange,sheetMergeProblem,normalizeSheetMerges,sheetHeaderRange} from "../packages/web/src/components/spreadsheet.js";
+import {CuSpreadsheet,sheetRangeBounds,sheetFillExtent,shiftSheetFillFormula,sheetRangeFrameRect,sheetBorderSpec,safeSheetLink,formatSheetDate,sheetPngLayout,sheetRangesOverlap,expandMergedSheetRange,sheetMergeProblem,normalizeSheetMerges,sheetHeaderRange,shiftSheetMerges,normalizeSheetRichRuns,applySheetRichStyle} from "../packages/web/src/components/spreadsheet.js";
 test("inline spreadsheet editor uses full-cell styling and shared field parts",()=>{
  assert.match(source,/td\[data-editing=true\]>\.cell-editor\[data-cell-editor\]\{position:absolute;inset:0/);
  assert.match(source,/\.cell-editor::part\(input\).*border:0;border-radius:0;outline:none/);
@@ -399,4 +399,34 @@ test("selected row and column headers share a subtle fill without accent edge li
  assert.match(css,/th\.row-index\[data-range-header=true\]\{background:Highlight;color:HighlightText\}/);
  assert.match(css,/data-single-selection=true\] \.sheet-range-frame\{border-width:2px\}/);
  assert.match(css,/\.sheet-scroll \.sheet-resizer\{cursor:col-resize\}/);
+});
+
+test("structural changes move or expand merge ranges without losing anchor content",()=>{
+ const m={top:2,bottom:4,left:1,right:2};
+ assert.deepEqual(shiftSheetMerges([m],"row",1),[{top:3,bottom:5,left:1,right:2}]);
+ assert.deepEqual(shiftSheetMerges([m],"row",3),[{top:2,bottom:5,left:1,right:2}]);
+ assert.deepEqual(shiftSheetMerges([m],"row",5),[m]);
+ assert.deepEqual(shiftSheetMerges([m],"column",2),[{top:2,bottom:4,left:1,right:3}]);
+ assert.equal(shiftSheetMerges([m],"row",2,true),null);
+ assert.equal(shiftSheetMerges([{top:98,bottom:99,left:0,right:1}],"row",0),null);
+ const host={readonly:false,_activeAddress:"A1",_cells:[["Title",""],["",""],["3","4"]],_formats:{},_cellStyles:{},_columnWidths:{},_sheets:[{merges:[{top:0,bottom:1,left:0,right:1}],richText:{A1:{text:"Title",runs:[{start:0,end:5,style:{bold:true}}]}}}],_sheetIndex:0,_recordHistory(){},_syncGrid(){},_shiftFormulaReferences:CuSpreadsheet.prototype._shiftFormulaReferences};
+ assert.equal(CuSpreadsheet.prototype._insertDelete.call(host,"row",false,false,0),true);
+ assert.equal(host._cells[1][0],"Title");assert.deepEqual(host._sheets[0].merges,[{top:1,bottom:2,left:0,right:1}]);assert.equal(host._sheets[0].richText.A2.text,"Title");
+});
+test("rich text applies independent character styles and validates input",()=>{
+ const text="Red Blue";
+ const red=applySheetRichStyle(text,[],0,3,{color:"#ff0000"});
+ const both=applySheetRichStyle(text,red,4,8,{color:"#0000ff",bold:true});
+ assert.deepEqual(both,[{start:0,end:3,style:{color:"#ff0000"}},{start:4,end:8,style:{bold:true,color:"#0000ff"}}]);
+ assert.deepEqual(applySheetRichStyle(text,both,1,2,{italic:true}),[{start:0,end:1,style:{color:"#ff0000"}},{start:1,end:2,style:{italic:true,color:"#ff0000"}},{start:2,end:3,style:{color:"#ff0000"}},{start:4,end:8,style:{bold:true,color:"#0000ff"}}]);
+ assert.deepEqual(applySheetRichStyle(text,both,0,3,null),[both[1]]);
+ assert.deepEqual(normalizeSheetRichRuns("=A1",[{start:0,end:3,style:{bold:true}}]),[]);
+ assert.deepEqual(normalizeSheetRichRuns("hi",[{start:0,end:2,style:{color:"url(x)",size:500}}]),[]);
+});
+test("merged editing uses explicit formula editor and anchor addressing",()=>{
+ assert.match(source,/return this\._editMergedCell\(id,key,anchor\)/);
+ assert.match(source,/const ok=this\.setCell\(address,value\)/);
+ assert.match(source,/setCell\(address, value\) \{ address=sheetAnchorAddress/);
+ assert.match(source,/richText:normalizeSheetRichMap/);
+ assert.match(source,/cu-text-area label="Select the text to format"/);
 });
